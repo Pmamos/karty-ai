@@ -1,5 +1,6 @@
 {
  "id": "llm",
+ "group": "ai",
  "title": "Jak LLM naprawdę działa",
  "short": "LLM od środka",
  "why": "prawie każdy dziwny błąd w apce z LLM ma tu źródło",

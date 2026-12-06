@@ -1,1 +1,37 @@
-{"threads": ["llm", "prompt", "tools", "agents", "rag", "evals", "security", "diag"]}
+{
+ "groups": [
+  {
+   "id": "ai",
+   "title": "AI w pracy"
+  },
+  {
+   "id": "it",
+   "title": "Podstawy IT do pracy"
+  },
+  {
+   "id": "ai2",
+   "title": "Więcej AI i Python"
+  },
+  {
+   "id": "tech",
+   "title": "Technika na przyszłość"
+  },
+  {
+   "id": "farm",
+   "title": "Gospodarstwo i inne"
+  }
+ ],
+ "threads": [
+  "llm",
+  "prompt",
+  "tools",
+  "agents",
+  "rag",
+  "evals",
+  "security",
+  "diag",
+  "http",
+  "sql",
+  "docker"
+ ]
+}

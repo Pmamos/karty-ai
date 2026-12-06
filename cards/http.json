@@ -1,0 +1,695 @@
+{
+ "id": "http",
+ "group": "it",
+ "title": "HTTP i API",
+ "short": "HTTP",
+ "why": "każda integracja, także z API modeli, to HTTP",
+ "goal": "przeczytasz każde żądanie i odpowiedź HTTP, a po kodzie błędu będziesz wiedział, gdzie szukać przyczyny.",
+ "skills": [
+  {
+   "id": "req",
+   "text": "Czytasz żądanie i odpowiedź: metoda, ścieżka, nagłówki, body, kod"
+  },
+  {
+   "id": "methods",
+   "text": "Znasz metody bezpieczne i idempotentne, PUT kontra PATCH, klucz idempotencji"
+  },
+  {
+   "id": "codes",
+   "text": "Rozróżniasz kody: 401/403, 400/409/422, 429, 502/504"
+  },
+  {
+   "id": "design",
+   "text": "Projektujesz API: paginacja kursorem, wspólny format błędów, ETag i If-Match"
+  },
+  {
+   "id": "auth",
+   "text": "Rozumiesz JWT, ciasteczka, CORS i logowanie przez OpenID Connect"
+  },
+  {
+   "id": "reliab",
+   "text": "Dbasz o niezawodność: timeouty, ponowienia z odstępem, podpisy webhooków"
+  },
+  {
+   "id": "integ",
+   "text": "Wiesz, kiedy REST, GraphQL i kolejka, i co znaczy „co najmniej raz”"
+  }
+ ],
+ "cards": [
+  {
+   "id": "h-intro",
+   "type": "intro",
+   "skill": "req",
+   "level": 1,
+   "t": "HTTP to język, którym rozmawiają aplikacje, w tym Twój kod z API modeli. Kto rozumie, co płynie po kablu, szybko naprawia integracje."
+  },
+  {
+   "id": "h-req-b",
+   "type": "bridge",
+   "skill": "req",
+   "level": 1,
+   "t": "Żądanie HTTP to tekst: **metoda i ścieżka** (POST /trips), **nagłówki** (np. Authorization, Content-Type), pusta linia i **body**. Odpowiedź ma **kod** (np. 201), nagłówki i body.",
+   "fig": [
+    "metoda + ścieżka",
+    "nagłówki",
+    "pusta linia",
+    "body"
+   ]
+  },
+  {
+   "id": "h-req-1",
+   "type": "guess",
+   "skill": "req",
+   "level": 1,
+   "q": "Czym różni się nagłówek Content-Type od Accept?",
+   "opts": [
+    {
+     "t": "Content-Type: wysyłane body, Accept: odpowiedź",
+     "ok": true
+    },
+    {
+     "t": "To synonimy, serwer czyta dowolny z nich",
+     "why": "Mają różne role: jeden opisuje to, co wysyłasz, drugi to, co chcesz dostać."
+    },
+    {
+     "t": "Accept dotyczy kodowania znaków, Content-Type języka",
+     "why": "Kodowanie i język mają osobne nagłówki. Te dwa mówią o formacie danych."
+    }
+   ],
+   "a": "Wysyłasz JSON i chcesz JSON: Content-Type: application/json oraz Accept: application/json.",
+   "bridge": "h-req-b"
+  },
+  {
+   "id": "h-req-2",
+   "type": "case",
+   "skill": "req",
+   "level": 1,
+   "q": "Twoje żądanie POST z JSON-em dostaje 415 Unsupported Media Type. Co sprawdzasz najpierw?",
+   "opts": [
+    {
+     "t": "Nagłówek Content-Type żądania",
+     "ok": true
+    },
+    {
+     "t": "Czy token nie wygasł",
+     "why": "Wygasły token daje 401. 415 dotyczy formatu body."
+    },
+    {
+     "t": "Czy serwer nie jest przeciążony",
+     "why": "Przeciążenie daje 503 albo 429. 415 mówi o formacie danych."
+    }
+   ],
+   "a": "415 znaczy: serwer nie przyjmuje tego formatu body. Najczęściej brakuje Content-Type: application/json."
+  },
+  {
+   "id": "h-met-b",
+   "type": "bridge",
+   "skill": "methods",
+   "level": 1,
+   "t": "**Bezpieczna** metoda nie zmienia stanu (GET, HEAD). **Idempotentna** daje ten sam skutek przy powtórzeniu (GET, PUT, DELETE). POST nie jest ani jedną, ani drugą."
+  },
+  {
+   "id": "h-met-1",
+   "type": "guess",
+   "skill": "methods",
+   "level": 1,
+   "q": "Która metoda HTTP nie jest idempotentna?",
+   "opts": [
+    {
+     "t": "POST",
+     "ok": true
+    },
+    {
+     "t": "PUT",
+     "why": "PUT ustawia zasób na podany stan. Dwa razy to samo daje ten sam skutek."
+    },
+    {
+     "t": "DELETE",
+     "why": "Drugie usunięcie nic nie zmienia, zasobu już nie ma. Skutek jest ten sam, choć kod odpowiedzi może być inny."
+    }
+   ],
+   "a": "Powtórzony POST może utworzyć drugą rezerwację. Dlatego ponawianie POST wymaga dodatkowej ochrony, np. klucza idempotencji.",
+   "bridge": "h-met-b"
+  },
+  {
+   "id": "h-met-2",
+   "type": "case",
+   "skill": "methods",
+   "level": 2,
+   "q": "Klient przy słabym zasięgu wysyła POST /payments, nie dostaje odpowiedzi i ponawia. Płatność przeszła dwa razy. Co dodać?",
+   "opts": [
+    {
+     "t": "Klucz idempotencji w nagłówku",
+     "ok": true
+    },
+    {
+     "t": "Krótszy timeout po stronie klienta",
+     "why": "Krótszy timeout to więcej ponowień, czyli więcej duplikatów."
+    },
+    {
+     "t": "Zamienić POST na GET",
+     "why": "GET nie powinien zmieniać stanu. Płatność to zmiana stanu."
+    }
+   ],
+   "a": "Idempotency-Key: serwer zapamiętuje klucz i przy powtórce zwraca wynik pierwszej operacji, zamiast robić ją drugi raz."
+  },
+  {
+   "id": "h-met-2b",
+   "type": "case",
+   "skill": "methods",
+   "level": 2,
+   "q": "Skrypt tworzy faktury przez POST /invoices i ponawia po timeoucie. W systemie pojawiają się zdublowane faktury. Co dodać?",
+   "opts": [
+    {
+     "t": "Klucz idempotencji faktury",
+     "ok": true
+    },
+    {
+     "t": "Dłuższy timeout i żadnych ponowień",
+     "why": "Mniej duplikatów, ale zgubione faktury, gdy sieć naprawdę zawiedzie."
+    },
+    {
+     "t": "Usuwanie duplikatów raz w tygodniu",
+     "why": "Duplikaty zdążą trafić do klientów i księgowości."
+    }
+   ],
+   "a": "Ta sama zasada co przy płatnościach: POST z kluczem idempotencji, a serwer przy powtórce zwraca pierwszy wynik.",
+   "twinOf": "h-met-2"
+  },
+  {
+   "id": "h-met-3",
+   "type": "vs",
+   "skill": "methods",
+   "level": 1,
+   "q": "Chcesz zmienić tylko adres e-mail użytkownika, bez wysyłania reszty pól.",
+   "opts": [
+    {
+     "t": "PUT /users/42 z samym polem email",
+     "why": "PUT zastępuje cały zasób. Pola, których nie wyślesz, mogą zostać wyczyszczone."
+    },
+    {
+     "t": "PATCH /users/42 z samym polem email",
+     "ok": true
+    }
+   ],
+   "a": "PUT to pełny nowy stan zasobu, PATCH to zmiana części. Przy PUT wysyłasz całość."
+  },
+  {
+   "id": "h-code-b",
+   "type": "bridge",
+   "skill": "codes",
+   "level": 1,
+   "t": "Kody: **2xx** sukces, **3xx** szukaj gdzie indziej, **4xx** błąd po stronie klienta (popraw żądanie), **5xx** błąd serwera (czasem warto ponowić).",
+   "fig": [
+    "2xx ok",
+    "3xx gdzie indziej",
+    "4xx klient",
+    "5xx serwer"
+   ]
+  },
+  {
+   "id": "h-code-1",
+   "type": "vs",
+   "skill": "codes",
+   "level": 1,
+   "q": "Użytkownik jest zalogowany, ale nie ma prawa oglądać raportów finansowych. Jaki kod?",
+   "opts": [
+    {
+     "t": "401 Unauthorized",
+     "why": "401 znaczy: nie wiem, kim jesteś (brak lub zły token). Tu tożsamość jest znana."
+    },
+    {
+     "t": "403 Forbidden",
+     "ok": true
+    }
+   ],
+   "a": "401: nie wiem, kim jesteś, zaloguj się. 403: wiem, kim jesteś, ale nie wolno Ci. Nazwa „Unauthorized” jest myląca.",
+   "bridge": "h-code-b"
+  },
+  {
+   "id": "h-code-1b",
+   "type": "vs",
+   "skill": "codes",
+   "level": 1,
+   "q": "Zapytanie bez nagłówka Authorization trafia do chronionego endpointu. Jaki kod powinien wrócić?",
+   "opts": [
+    {
+     "t": "401 Unauthorized",
+     "ok": true
+    },
+    {
+     "t": "403 Forbidden, brak dostępu",
+     "why": "403 znaczy: wiem, kim jesteś, ale nie wolno Ci. Tu serwer w ogóle nie wie, kim jesteś."
+    }
+   ],
+   "a": "Ta sama para co przy raportach: brak lub zły token to 401, znany użytkownik bez uprawnień to 403.",
+   "twinOf": "h-code-1"
+  },
+  {
+   "id": "h-code-2",
+   "type": "guess",
+   "skill": "codes",
+   "level": 2,
+   "q": "JSON w żądaniu jest poprawny, ale data końca wypada przed datą początku. Typowy kod?",
+   "opts": [
+    {
+     "t": "422 Unprocessable Content",
+     "ok": true
+    },
+    {
+     "t": "500 Internal Server Error",
+     "why": "To nie awaria serwera, tylko złe dane od klienta. 5xx sugerowałby, że warto ponowić."
+    },
+    {
+     "t": "409 Conflict",
+     "why": "409 to konflikt z aktualnym stanem (np. termin już zajęty). Tu same dane są złe."
+    }
+   ],
+   "a": "400: żądanie nieczytelne (zły JSON). 422: czytelne, ale nie przechodzi walidacji. 409: konflikt z aktualnym stanem zasobu."
+  },
+  {
+   "id": "h-code-3",
+   "type": "case",
+   "skill": "codes",
+   "level": 2,
+   "q": "Twój serwis woła API przez bramę (load balancer) i dostaje raz 502, raz 504. Co to znaczy?",
+   "opts": [
+    {
+     "t": "Problem między bramą a serwerem za nią",
+     "ok": true
+    },
+    {
+     "t": "Twój token wygasł w trakcie zapytania",
+     "why": "Wygasły token dałby 401. 502 i 504 to sprawy między bramą a serwerem docelowym."
+    },
+    {
+     "t": "Wysłałeś za dużo zapytań naraz",
+     "why": "Za dużo zapytań to 429. Tu brama ma kłopot z serwerem za sobą."
+    }
+   ],
+   "a": "502 Bad Gateway: serwer za bramą odpowiedział źle albo wcale. 504 Gateway Timeout: nie zdążył. Oba warto ponowić z odstępem."
+  },
+  {
+   "id": "h-code-4",
+   "type": "case",
+   "skill": "codes",
+   "level": 1,
+   "q": "API odpowiada 429 z nagłówkiem Retry-After: 30. Co robi dobry klient?",
+   "opts": [
+    {
+     "t": "Czeka 30 sekund i dopiero ponawia",
+     "ok": true
+    },
+    {
+     "t": "Ponawia od razu, aż się uda",
+     "why": "To pogłębia przeciążenie i może skończyć się blokadą klucza."
+    },
+    {
+     "t": "Zgłasza trwały błąd i nigdy nie ponawia",
+     "why": "429 to chwilowy limit, a nie trwały błąd. Po odczekaniu zwykle działa."
+    }
+   ],
+   "a": "429 Too Many Requests to sygnał „zwolnij”. Szanuj Retry-After, a bez niego czekaj coraz dłużej, z odrobiną losowości."
+  },
+  {
+   "id": "h-des-1",
+   "type": "vs",
+   "skill": "design",
+   "level": 2,
+   "q": "Lista 2 mln zamówień, do których ciągle dochodzą nowe. Jak stronicować?",
+   "opts": [
+    {
+     "t": "Offset: pomiń N wierszy, weź 50",
+     "why": "Gdy w trakcie dochodzą wiersze, pozycje się przesuwają: część rekordów zobaczysz dwa razy, część wcale. Duży offset jest też wolny."
+    },
+    {
+     "t": "Kursor: 50 po ostatnim widzianym id",
+     "ok": true
+    }
+   ],
+   "a": "Kursor to „wszystko po kluczu ostatniego elementu”. Stabilny przy zmianach i szybki nawet daleko w liście."
+  },
+  {
+   "id": "h-des-2",
+   "type": "case",
+   "skill": "design",
+   "level": 2,
+   "q": "Dwie osoby edytują ten sam dokument przez API. Zmiany drugiej nadpisują zmiany pierwszej bez ostrzeżenia. Co dodać?",
+   "opts": [
+    {
+     "t": "ETag i nagłówek If-Match",
+     "ok": true
+    },
+    {
+     "t": "Blokadę całego API na czas edycji",
+     "why": "Zablokuje wszystkich, a problem dotyczy jednego dokumentu."
+    },
+    {
+     "t": "Krótszy czas sesji użytkownika",
+     "why": "Długość sesji nie ma związku z nadpisywaniem zmian."
+    }
+   ],
+   "a": "Klient wysyła If-Match z wersją, którą widział. Jeśli ktoś zmienił dokument w międzyczasie, serwer odpowiada 412 i niczego nie nadpisuje."
+  },
+  {
+   "id": "h-des-3",
+   "type": "guess",
+   "skill": "design",
+   "level": 1,
+   "q": "Po co jeden wspólny format błędów w API (np. Problem Details)?",
+   "opts": [
+    {
+     "t": "Klient obsługuje każdy błąd tak samo",
+     "ok": true
+    },
+    {
+     "t": "Żeby błędy zajmowały mniej bajtów",
+     "why": "Rozmiar nie jest celem. Chodzi o przewidywalność dla klienta."
+    },
+    {
+     "t": "Bo bez niego serwer nie zwróci kodu 4xx",
+     "why": "Kody działają niezależnie od formatu body. Format ujednolica opis błędu."
+    }
+   ],
+   "a": "Np. pola type, title, status, detail. Klient i logi zawsze wiedzą, gdzie szukać opisu, zamiast zgadywać dla każdego endpointu."
+  },
+  {
+   "id": "h-auth-b",
+   "type": "bridge",
+   "skill": "auth",
+   "level": 1,
+   "t": "**Uwierzytelnienie**: kim jesteś (logowanie, token). **Autoryzacja**: co Ci wolno. Token zwykle wysyła się w nagłówku Authorization: Bearer …, sesję w ciasteczku."
+  },
+  {
+   "id": "h-auth-1",
+   "type": "guess",
+   "skill": "auth",
+   "level": 1,
+   "q": "Czy treść tokena JWT jest zaszyfrowana?",
+   "opts": [
+    {
+     "t": "Nie, jest tylko podpisana",
+     "ok": true
+    },
+    {
+     "t": "Tak, nikt bez klucza jej nie odczyta",
+     "why": "Zwykły JWT to base64, odczyta go każdy. Podpis chroni przed zmianą, a nie przed czytaniem."
+    },
+    {
+     "t": "Tak, ale tylko pole z hasłem",
+     "why": "W JWT nie wkłada się haseł. A całość jest tylko zakodowana, nie zaszyfrowana."
+    }
+   ],
+   "a": "Podpis gwarantuje, że nikt nie zmienił treści. W JWT nie trzymasz sekretów, a serwer zawsze sprawdza podpis i datę ważności.",
+   "bridge": "h-auth-b"
+  },
+  {
+   "id": "h-auth-2",
+   "type": "case",
+   "skill": "auth",
+   "level": 2,
+   "q": "Front na app.firma.pl woła API na api.firma.pl. Przeglądarka blokuje odpowiedź (błąd CORS), a Postman działa. Dlaczego?",
+   "opts": [
+    {
+     "t": "API nie zezwala w nagłówkach na tę domenę",
+     "ok": true
+    },
+    {
+     "t": "Postman ma lepsze połączenie z internetem",
+     "why": "Połączenie jest to samo. CORS to reguła przeglądarki, Postman jej nie stosuje."
+    },
+    {
+     "t": "Front ma złą wersję JavaScriptu",
+     "why": "Wersja JS nie ma znaczenia. Przeglądarka sprawdza nagłówki CORS w odpowiedzi API."
+    }
+   ],
+   "a": "CORS egzekwuje przeglądarka: API musi odpowiedzieć np. Access-Control-Allow-Origin: https://app.firma.pl. Naprawia się to na serwerze."
+  },
+  {
+   "id": "h-auth-2b",
+   "type": "case",
+   "skill": "auth",
+   "level": 2,
+   "q": "Wtyczka w przeglądarce woła Twoje API z innej domeny i dostaje błąd CORS. curl z terminala działa. Gdzie to naprawić?",
+   "opts": [
+    {
+     "t": "W odpowiedziach API: nagłówki CORS",
+     "ok": true
+    },
+    {
+     "t": "W curl, żeby też blokował",
+     "why": "curl nie stosuje CORS i nie ma tam czego naprawiać."
+    },
+    {
+     "t": "W ustawieniach przeglądarki użytkownika",
+     "why": "Nie każesz użytkownikom wyłączać zabezpieczeń. Zgodę daje serwer."
+    }
+   ],
+   "a": "Ta sama zasada: CORS to zgoda serwera dla konkretnych domen, a sprawdza ją przeglądarka.",
+   "twinOf": "h-auth-2"
+  },
+  {
+   "id": "h-auth-3",
+   "type": "why",
+   "skill": "auth",
+   "level": 2,
+   "q": "Dlaczego tokenu dostępu nie wkłada się do adresu URL (?token=…)?",
+   "opts": [
+    {
+     "t": "URL trafia do logów i historii",
+     "ok": true
+    },
+    {
+     "t": "Bo URL ma limit 20 znaków",
+     "why": "Limit jest dużo większy. Problem w tym, że URL wycieka w wielu miejscach."
+    },
+    {
+     "t": "Bo serwery odrzucają tokeny w URL",
+     "why": "Wiele serwerów przyjmie. Właśnie dlatego to groźne: token ląduje w logach."
+    }
+   ],
+   "a": "Token w URL zostaje w logach serwerów i proxy, w historii przeglądarki i może wyjść do innej strony przez nagłówek Referer. Właściwe miejsce: Authorization."
+  },
+  {
+   "id": "h-auth-4",
+   "type": "guess",
+   "skill": "auth",
+   "level": 2,
+   "q": "Co daje flaga HttpOnly na ciasteczku sesji?",
+   "opts": [
+    {
+     "t": "JavaScript na stronie go nie odczyta",
+     "ok": true
+    },
+    {
+     "t": "Ciasteczko działa tylko przez HTTP, bez HTTPS",
+     "why": "Myląca nazwa. Za HTTPS odpowiada flaga Secure."
+    },
+    {
+     "t": "Ciasteczko wygasa po zamknięciu karty",
+     "why": "To zależy od daty ważności, a nie od HttpOnly."
+    }
+   ],
+   "a": "Gdy ktoś wstrzyknie skrypt (XSS), nie ukradnie ciasteczka sesji. Do kompletu: Secure (tylko HTTPS) i SameSite (ochrona przed CSRF)."
+  },
+  {
+   "id": "h-auth-5",
+   "type": "vs",
+   "skill": "auth",
+   "level": 1,
+   "q": "Twoja apka ma pozwolić logować się kontem Microsoft. Jak?",
+   "opts": [
+    {
+     "t": "Pobierać od użytkownika hasło do Microsoft",
+     "why": "Nigdy nie zbierasz cudzych haseł. Do tego służy OAuth i OpenID Connect."
+    },
+    {
+     "t": "Logowanie przez OpenID Connect",
+     "ok": true
+    }
+   ],
+   "a": "Użytkownik loguje się u Microsoft, a Twoja apka dostaje ID token (kim jest) i ewentualnie access token do API. Hasło nigdy do Ciebie nie trafia."
+  },
+  {
+   "id": "h-rel-b",
+   "type": "bridge",
+   "skill": "reliab",
+   "level": 1,
+   "t": "Sieć zawodzi. Każde wywołanie API potrzebuje **timeoutu**, rozsądnych **ponowień** (tylko dla operacji bezpiecznych lub idempotentnych) i **odstępów** między nimi."
+  },
+  {
+   "id": "h-rel-1",
+   "type": "case",
+   "skill": "reliab",
+   "level": 1,
+   "q": "Twój serwis woła zewnętrzne API bez timeoutu. Gdy API „wisi”, wszystkie wątki Twojego serwisu też wiszą. Co dodać?",
+   "opts": [
+    {
+     "t": "Timeout na każde wywołanie",
+     "ok": true
+    },
+    {
+     "t": "Więcej wątków w serwisie",
+     "why": "Więcej wątków też się zawiesi, tylko później. Bez timeoutu każdy czeka w nieskończoność."
+    },
+    {
+     "t": "Ponawianie od razu po błędzie",
+     "why": "Bez timeoutu błędu w ogóle nie ma: wywołanie po prostu wisi."
+    }
+   ],
+   "a": "Timeout to podstawa. Potem ponowienia z rosnącym odstępem, a przy dłuższej awarii wyłącznik (circuit breaker), który przestaje męczyć padnięte API.",
+   "bridge": "h-rel-b"
+  },
+  {
+   "id": "h-rel-1b",
+   "type": "case",
+   "skill": "reliab",
+   "level": 1,
+   "q": "Usługa SMS czasem odpowiada po 2 minutach i formularz rejestracji wisi. Co zrobić?",
+   "opts": [
+    {
+     "t": "Timeout i wysyłka SMS w tle",
+     "ok": true
+    },
+    {
+     "t": "Kazać użytkownikowi czekać dłużej",
+     "why": "Użytkownik i tak zamknie stronę, a wątki serwera dalej wiszą."
+    },
+    {
+     "t": "Szybszy serwer dla formularza",
+     "why": "Twój serwer nie jest wolny. Czeka bez limitu na cudzą usługę."
+    }
+   ],
+   "a": "Ta sama zasada co przy zawieszonym API: zawsze timeout. A to, na co użytkownik nie musi czekać, robisz w tle (kolejka).",
+   "twinOf": "h-rel-1"
+  },
+  {
+   "id": "h-rel-2",
+   "type": "why",
+   "skill": "reliab",
+   "level": 2,
+   "q": "Dlaczego do odstępów między ponowieniami dodaje się losowość (jitter)?",
+   "opts": [
+    {
+     "t": "Żeby klienci nie ponawiali wszyscy naraz",
+     "ok": true
+    },
+    {
+     "t": "Żeby serwer nie wykrył, że to ponowienie",
+     "why": "Nie chodzi o ukrywanie. Chodzi o rozłożenie ruchu w czasie."
+    },
+    {
+     "t": "Bo stałe odstępy są zabronione w HTTP",
+     "why": "HTTP tego nie zabrania. Stałe odstępy po prostu synchronizują klientów."
+    }
+   ],
+   "a": "Po awarii tysiące klientów ponowiłyby w tej samej sekundzie i znów położyły serwer. Losowość rozkłada ich w czasie."
+  },
+  {
+   "id": "h-rel-3",
+   "type": "case",
+   "skill": "reliab",
+   "level": 2,
+   "q": "Twój endpoint przyjmuje webhooki płatności. Jak sprawdzić, że wysłał je operator płatności, a nie ktoś obcy?",
+   "opts": [
+    {
+     "t": "Podpis HMAC z sekretem i czasem",
+     "ok": true
+    },
+    {
+     "t": "Sprawdzić, czy body ma poprawny format JSON",
+     "why": "Każdy może wysłać poprawny JSON. Format nic nie mówi o nadawcy."
+    },
+    {
+     "t": "Sprawdzić nagłówek User-Agent nadawcy",
+     "why": "User-Agent ustawia nadawca, więc łatwo go podrobić."
+    }
+   ],
+   "a": "Podpis dowodzi, że nadawca zna wspólny sekret. Znacznik czasu w podpisie chroni przed ponownym wysłaniem starego, nagranego żądania."
+  },
+  {
+   "id": "h-rel-4",
+   "type": "why",
+   "skill": "reliab",
+   "level": 3,
+   "q": "Dlaczego podpisy porównuje się funkcją typu compare_digest, a nie zwykłym ==?",
+   "opts": [
+    {
+     "t": "Stały czas porównania",
+     "ok": true
+    },
+    {
+     "t": "Bo == nie działa na tekstach z liczbami",
+     "why": "== działa, ale kończy na pierwszej różnicy, a to da się zmierzyć."
+    },
+    {
+     "t": "Bo compare_digest jest szybsze",
+     "why": "Jest celowo równe w czasie. Chodzi o bezpieczeństwo, nie o szybkość."
+    }
+   ],
+   "a": "Zwykłe porównanie kończy się szybciej, gdy różnica jest wcześniej. Mierząc czas, atakujący może zgadywać podpis znak po znaku."
+  },
+  {
+   "id": "h-int-1",
+   "type": "guess",
+   "skill": "integ",
+   "level": 2,
+   "q": "Kolejka dostarcza wiadomości „co najmniej raz”. Co musi zapewnić odbiorca?",
+   "opts": [
+    {
+     "t": "Idempotentne przetwarzanie",
+     "ok": true
+    },
+    {
+     "t": "Że kolejka nigdy nie wyśle duplikatu",
+     "why": "Tego odbiorca nie kontroluje, a „co najmniej raz” wprost dopuszcza duplikaty."
+    },
+    {
+     "t": "Że wiadomości przyjdą w kolejności",
+     "why": "To osobna sprawa i też nie zawsze gwarantowana. Tu chodzi o duplikaty."
+    }
+   ],
+   "a": "Np. zapisuj id przetworzonych wiadomości i pomijaj powtórki. Wtedy duplikat nie wyśle drugiej faktury."
+  },
+  {
+   "id": "h-int-2",
+   "type": "vs",
+   "skill": "integ",
+   "level": 2,
+   "q": "Ekran apki mobilnej potrzebuje danych z 5 miejsc, a słaby zasięg spowalnia każde zapytanie.",
+   "opts": [
+    {
+     "t": "Pięć osobnych zapytań REST, jedno po drugim",
+     "why": "Każde zapytanie to osobna podróż przez słabą sieć. Działa, ale wolno."
+    },
+    {
+     "t": "Jedno zapytanie GraphQL o dokładnie te pola",
+     "ok": true
+    }
+   ],
+   "a": "GraphQL pobiera w jednym zapytaniu dokładnie potrzebne pola. REST jest prostszy i łatwiej go cache’ować, więc wybór zależy od sytuacji."
+  },
+  {
+   "id": "h-int-3",
+   "type": "case",
+   "skill": "integ",
+   "level": 3,
+   "q": "Serwis zapisuje zamówienie do bazy, a potem wysyła zdarzenie do kolejki. Czasem zamówienie jest, a zdarzenia brak. Co pomoże?",
+   "opts": [
+    {
+     "t": "Wzorzec outbox",
+     "ok": true
+    },
+    {
+     "t": "Wysyłać zdarzenie przed zapisem do bazy",
+     "why": "Wtedy może być zdarzenie bez zamówienia. Problem tylko się odwraca."
+    },
+    {
+     "t": "Ponawiać wysyłkę trzy razy",
+     "why": "Jeśli serwis padnie między zapisem a wysyłką, nie będzie miał kto ponawiać."
+    }
+   ],
+   "a": "Zdarzenie zapisujesz do tabeli outbox w tej samej transakcji co zamówienie, a osobny proces wysyła je potem do kolejki. Nic nie ginie między krokami."
+  }
+ ]
+}

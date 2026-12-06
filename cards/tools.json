@@ -1,5 +1,6 @@
 {
  "id": "tools",
+ "group": "ai",
  "title": "Tool calling: model używa narzędzi",
  "short": "Narzędzia",
  "why": "na tym stoją agenci i każda integracja AI z Waszymi systemami",

@@ -1,5 +1,6 @@
 {
  "id": "prompt",
+ "group": "ai",
  "title": "Prompty w kodzie",
  "short": "Prompty",
  "why": "prompt w aplikacji to kod: ma wersje, testy i błędy",

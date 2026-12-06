@@ -1,5 +1,6 @@
 {
  "id": "evals",
+ "group": "ai",
  "title": "Ewaluacja: czy po zmianie jest lepiej?",
  "short": "Ewaluacja",
  "why": "bez testów każda zmiana promptu, modelu czy RAG to zgadywanie",

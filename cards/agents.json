@@ -1,5 +1,6 @@
 {
  "id": "agents",
+ "group": "ai",
  "title": "Agenci: kiedy i jak",
  "short": "Agenci",
  "why": "agent to najdroższe i najtrudniejsze do kontroli rozwiązanie, więc trzeba wiedzieć, kiedy ma sens",

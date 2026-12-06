@@ -1,0 +1,637 @@
+{
+ "id": "sql",
+ "group": "it",
+ "title": "SQL i bazy danych",
+ "short": "SQL",
+ "why": "dane w prawie każdej firmie siedzą w bazie SQL",
+ "goal": "przewidzisz wynik zapytania, wyłapiesz pułapki z NULL i JOIN-ami i będziesz wiedział, czemu zapytanie jest wolne.",
+ "skills": [
+  {
+   "id": "order",
+   "text": "Znasz kolejność, w jakiej baza liczy zapytanie (WHERE przed SELECT, HAVING po GROUP BY)"
+  },
+  {
+   "id": "null",
+   "text": "Wiesz, jak NULL zachowuje się w COUNT, porównaniach i NOT IN"
+  },
+  {
+   "id": "joins",
+   "text": "Przewidujesz wynik JOIN-ów i wyłapujesz mnożenie wierszy"
+  },
+  {
+   "id": "window",
+   "text": "Rozumiesz funkcje okienkowe: PARTITION BY, RANK, ROW_NUMBER"
+  },
+  {
+   "id": "index",
+   "text": "Wiesz, kiedy indeks pomaga, i rozpoznajesz N+1 i wolny OFFSET"
+  },
+  {
+   "id": "tx",
+   "text": "Rozumiesz transakcje i rozpoznajesz zgubioną aktualizację"
+  },
+  {
+   "id": "design",
+   "text": "Projektujesz schemat: typy kwot, kopia ceny, ograniczenia w bazie"
+  }
+ ],
+ "cards": [
+  {
+   "id": "s-intro",
+   "type": "intro",
+   "skill": "order",
+   "level": 1,
+   "t": "SQL to język danych w prawie każdej firmie. Na telefonie nie piszesz zapytań, ale uczysz się przewidywać, co zwrócą i dlaczego bywają wolne."
+  },
+  {
+   "id": "s-ord-b",
+   "type": "bridge",
+   "skill": "order",
+   "level": 1,
+   "t": "Baza liczy zapytanie w innej kolejności, niż je piszesz: **FROM/JOIN → WHERE → GROUP BY → HAVING → SELECT → ORDER BY → LIMIT**.",
+   "fig": [
+    "FROM",
+    "WHERE",
+    "GROUP BY",
+    "HAVING",
+    "SELECT",
+    "ORDER BY"
+   ]
+  },
+  {
+   "id": "s-ord-1",
+   "type": "case",
+   "skill": "order",
+   "level": 1,
+   "q": "SELECT dzial, COUNT(*) AS ile … WHERE ile > 5 zwraca błąd. Dlaczego?",
+   "opts": [
+    {
+     "t": "WHERE działa przed SELECT",
+     "ok": true
+    },
+    {
+     "t": "COUNT nie może mieć aliasu",
+     "why": "Może mieć alias. Problem w kolejności liczenia: WHERE działa przed SELECT."
+    },
+    {
+     "t": "Alias trzeba pisać wielkimi literami",
+     "why": "Wielkość liter nie ma tu znaczenia."
+    }
+   ],
+   "a": "Filtr po agregacie idzie do HAVING: HAVING COUNT(*) > 5. WHERE filtruje pojedyncze wiersze, zanim powstaną grupy.",
+   "bridge": "s-ord-b"
+  },
+  {
+   "id": "s-null-1",
+   "type": "guess",
+   "skill": "null",
+   "level": 1,
+   "q": "Tabela ma 20 zgłoszeń, 6 bez oceny (NULL). Ile zwróci COUNT(ocena)?",
+   "opts": [
+    {
+     "t": "14",
+     "ok": true
+    },
+    {
+     "t": "20",
+     "why": "Tyle zwróci COUNT(*). COUNT(kolumna) pomija NULL."
+    },
+    {
+     "t": "6",
+     "why": "Tyle jest pustych. COUNT(kolumna) liczy niepuste."
+    }
+   ],
+   "a": "COUNT(*) liczy wiersze (20), COUNT(ocena) niepuste wartości (14). AVG(ocena) też liczy średnią z 14, nie wlicza zer."
+  },
+  {
+   "id": "s-null-2",
+   "type": "case",
+   "skill": "null",
+   "level": 2,
+   "q": "WHERE kategoria <> 'spam' pomija też zgłoszenia bez kategorii (NULL). Dlaczego?",
+   "opts": [
+    {
+     "t": "Porównanie z NULL daje „nie wiem”",
+     "ok": true
+    },
+    {
+     "t": "Bo NULL jest traktowany jak 'spam'",
+     "why": "NULL nie jest równy niczemu, ani 'spam', ani innym wartościom."
+    },
+    {
+     "t": "To błąd w bazie danych",
+     "why": "To zamierzone zachowanie standardu SQL."
+    }
+   ],
+   "a": "NULL <> 'spam' daje UNKNOWN, a WHERE przepuszcza tylko TRUE. Dopisz OR kategoria IS NULL albo użyj IS DISTINCT FROM 'spam'."
+  },
+  {
+   "id": "s-null-3",
+   "type": "case",
+   "skill": "null",
+   "level": 3,
+   "q": "Szukasz działów bez pracowników: WHERE id NOT IN (SELECT dzial_id FROM pracownicy). Wynik jest pusty, choć takie działy są. Co się dzieje?",
+   "opts": [
+    {
+     "t": "Jakiś pracownik ma dzial_id = NULL",
+     "ok": true
+    },
+    {
+     "t": "NOT IN nie działa z podzapytaniem",
+     "why": "Działa, ale jeden NULL w podzapytaniu sprawia, że warunek nigdy nie jest prawdą."
+    },
+    {
+     "t": "Trzeba dodać DISTINCT do podzapytania",
+     "why": "Duplikaty nie mają znaczenia. Problemem jest NULL."
+    }
+   ],
+   "a": "Przy NOT IN jeden NULL psuje cały warunek. Bezpieczniej: NOT EXISTS (SELECT 1 FROM pracownicy p WHERE p.dzial_id = d.id)."
+  },
+  {
+   "id": "s-null-3b",
+   "type": "case",
+   "skill": "null",
+   "level": 3,
+   "q": "Szukasz produktów, których nikt nie zamówił: WHERE id NOT IN (SELECT produkt_id FROM pozycje). W pozycjach są usługi bez produktu (NULL). Wynik jest pusty. Co poprawić?",
+   "opts": [
+    {
+     "t": "Użyć NOT EXISTS zamiast NOT IN",
+     "ok": true
+    },
+    {
+     "t": "Dodać ORDER BY do podzapytania",
+     "why": "Kolejność nie ma znaczenia. Wszystko psuje NULL w podzapytaniu."
+    },
+    {
+     "t": "Zamienić NOT IN na zwykłe IN",
+     "why": "IN zwróci produkty zamówione, czyli odwrotność tego, czego szukasz."
+    }
+   ],
+   "a": "Ta sama pułapka co przy działach: jeden NULL w podzapytaniu i NOT IN nie zwraca nic. NOT EXISTS jest na to odporne.",
+   "twinOf": "s-null-3"
+  },
+  {
+   "id": "s-join-b",
+   "type": "bridge",
+   "skill": "joins",
+   "level": 1,
+   "t": "**INNER JOIN** zostawia tylko pasujące pary. **LEFT JOIN** zostawia wszystkie wiersze z lewej, a braki z prawej wypełnia NULL-ami. Gdy wiersz pasuje do wielu, wynik się mnoży."
+  },
+  {
+   "id": "s-join-1",
+   "type": "guess",
+   "skill": "joins",
+   "level": 1,
+   "q": "Ile wierszy da A CROSS JOIN B, gdy A ma 4 wiersze, a B ma 5?",
+   "opts": [
+    {
+     "t": "20",
+     "ok": true
+    },
+    {
+     "t": "9",
+     "why": "To 4 + 5, jak przy łączeniu tabel jedna pod drugą (UNION ALL). CROSS JOIN łączy każdy z każdym."
+    },
+    {
+     "t": "5",
+     "why": "Tyle ma sama tabela B. Każdy z 4 wierszy A dostaje parę z każdym z 5 wierszy B."
+    }
+   ],
+   "a": "CROSS JOIN to iloczyn: 4 × 5. Zapomniany warunek złączenia to częsty powód nagłych „milionów wierszy”.",
+   "bridge": "s-join-b"
+  },
+  {
+   "id": "s-join-2",
+   "type": "case",
+   "skill": "joins",
+   "level": 2,
+   "q": "Raport łączy osoby z delegacjami i ze zgłoszeniami, a potem sumuje koszty delegacji. Suma wychodzi za duża. Dlaczego?",
+   "opts": [
+    {
+     "t": "Delegacje mnożą się przez zgłoszenia",
+     "ok": true
+    },
+    {
+     "t": "SUM liczy wartości NULL jako koszty",
+     "why": "SUM pomija NULL. Problem jest w liczbie wierszy po złączeniu."
+    },
+    {
+     "t": "Trzeba użyć AVG zamiast SUM",
+     "why": "AVG da inną liczbę, ale nie naprawi mnożenia wierszy."
+    }
+   ],
+   "a": "Osoba z 3 delegacjami i 4 zgłoszeniami daje 12 wierszy, więc każdy koszt liczy się 4 razy. Agreguj każdą tabelę osobno, potem łącz."
+  },
+  {
+   "id": "s-join-2b",
+   "type": "case",
+   "skill": "joins",
+   "level": 2,
+   "q": "Zamówienia złączone z pozycjami i z płatnościami. SUM(kwota_platnosci) wychodzi za duża. Dlaczego?",
+   "opts": [
+    {
+     "t": "Płatności mnożą się przez pozycje",
+     "ok": true
+    },
+    {
+     "t": "Płatności zawierają ujemne zwroty",
+     "why": "Zwroty zmniejszyłyby sumę, a nie ją zwiększyły."
+    },
+    {
+     "t": "SUM liczy wiersze zamiast kwot",
+     "why": "SUM sumuje kwoty. Ale kwot jest za dużo przez mnożenie wierszy."
+    }
+   ],
+   "a": "Ten sam fan-out co przy delegacjach: dwie relacje jeden-do-wielu w jednym zapytaniu mnożą wiersze. Agreguj osobno, potem łącz.",
+   "twinOf": "s-join-2"
+  },
+  {
+   "id": "s-join-3",
+   "type": "vs",
+   "skill": "joins",
+   "level": 1,
+   "q": "Chcesz listę wszystkich klientów, także tych bez zamówień, z liczbą zamówień.",
+   "opts": [
+    {
+     "t": "INNER JOIN klientów z zamówieniami",
+     "why": "INNER JOIN wytnie klientów bez zamówień. Nie zobaczysz zer."
+    },
+    {
+     "t": "LEFT JOIN i COUNT(z.id)",
+     "ok": true
+    }
+   ],
+   "a": "LEFT JOIN zostawi klientów bez zamówień, a COUNT(z.id) da dla nich 0, bo pomija NULL. COUNT(*) dałby błędne 1."
+  },
+  {
+   "id": "s-join-4",
+   "type": "case",
+   "skill": "joins",
+   "level": 2,
+   "q": "Po LEFT JOIN klienci–zamówienia dopisałeś WHERE z.status = 'opłacone'. Klienci bez zamówień zniknęli. Dlaczego?",
+   "opts": [
+    {
+     "t": "WHERE odrzuca wiersze z NULL po prawej",
+     "ok": true
+    },
+    {
+     "t": "LEFT JOIN nie działa razem z WHERE",
+     "why": "Działa, ale WHERE na kolumnie z prawej tabeli usuwa wiersze, w których jest tam NULL."
+    },
+    {
+     "t": "Baza sama zmienia LEFT JOIN na INNER",
+     "why": "Nie zmienia z własnej woli. Taki skutek daje Twój WHERE."
+    }
+   ],
+   "a": "Warunek przenieś do ON: LEFT JOIN zamowienia z ON z.klient_id = k.id AND z.status = 'opłacone'. Wtedy klienci bez opłaconych zamówień zostaną."
+  },
+  {
+   "id": "s-win-b",
+   "type": "bridge",
+   "skill": "window",
+   "level": 1,
+   "t": "**Funkcja okienkowa** liczy coś w grupie (PARTITION BY), ale nie skleja wierszy jak GROUP BY. Każdy wiersz zostaje i dostaje wynik obok, np. miejsce w rankingu albo sumę działu."
+  },
+  {
+   "id": "s-win-1",
+   "type": "guess",
+   "skill": "window",
+   "level": 1,
+   "q": "12 pracowników w 3 działach. Ile wierszy zwróci SELECT dzial, SUM(pensja) OVER (PARTITION BY dzial)?",
+   "opts": [
+    {
+     "t": "12",
+     "ok": true
+    },
+    {
+     "t": "3",
+     "why": "Tyle zwróciłby GROUP BY dzial. Funkcja okienkowa nie skleja wierszy."
+    },
+    {
+     "t": "1",
+     "why": "Jeden wiersz to suma całej tabeli bez grupowania. Tu każdy pracownik zostaje."
+    }
+   ],
+   "a": "Każdy z 12 wierszy dostaje obok sumę swojego działu. Tak liczy się np. udział pensji w budżecie działu.",
+   "bridge": "s-win-b"
+  },
+  {
+   "id": "s-win-2",
+   "type": "vs",
+   "skill": "window",
+   "level": 2,
+   "q": "Dwóch sprzedawców remisuje na 1. miejscu. Kolejny ma być trzeci (1, 1, 3). Jaka funkcja?",
+   "opts": [
+    {
+     "t": "DENSE_RANK()",
+     "why": "DENSE_RANK nie robi przerw: da 1, 1, 2."
+    },
+    {
+     "t": "RANK()",
+     "ok": true
+    }
+   ],
+   "a": "ROW_NUMBER: zawsze 1, 2, 3. RANK: 1, 1, 3. DENSE_RANK: 1, 1, 2."
+  },
+  {
+   "id": "s-win-3",
+   "type": "case",
+   "skill": "window",
+   "level": 2,
+   "q": "W tabeli klientów są duplikaty (ten sam e-mail). Chcesz zostawić najstarszy wpis każdego e-maila. Jak go wskazać?",
+   "opts": [
+    {
+     "t": "ROW_NUMBER() w grupie e-maila po dacie",
+     "ok": true
+    },
+    {
+     "t": "DISTINCT na wszystkich kolumnach",
+     "why": "Duplikaty różnią się datą i id, więc DISTINCT ich nie złączy."
+    },
+    {
+     "t": "ORDER BY email i LIMIT 1",
+     "why": "To zwróci jeden wiersz z całej tabeli, a nie po jednym na e-mail."
+    }
+   ],
+   "a": "ROW_NUMBER() OVER (PARTITION BY email ORDER BY created_at) i zostawiasz numer 1. Resztę możesz usunąć."
+  },
+  {
+   "id": "s-idx-b",
+   "type": "bridge",
+   "skill": "index",
+   "level": 1,
+   "t": "**Indeks** to posortowany spis wartości, jak skorowidz na końcu książki. Przyspiesza wyszukiwanie, ale zajmuje miejsce i spowalnia zapisy."
+  },
+  {
+   "id": "s-idx-1",
+   "type": "guess",
+   "skill": "index",
+   "level": 2,
+   "q": "Jest indeks B-tree na kolumnie nazwisko. Które wyszukiwanie przyspieszy?",
+   "opts": [
+    {
+     "t": "LIKE 'Kowal%'",
+     "ok": true
+    },
+    {
+     "t": "LIKE '%kowal%'",
+     "why": "Wzorzec zaczynający się od % nie ma znanego początku, więc posortowany indeks nie pomoże."
+    },
+    {
+     "t": "lower(nazwisko) = 'kowalski'",
+     "why": "Funkcja na kolumnie zmienia wartości. Pomógłby osobny indeks na lower(nazwisko)."
+    }
+   ],
+   "a": "B-tree pomaga, gdy znasz początek. Do szukania w środku tekstu służy indeks trigramowy (pg_trgm) albo wyszukiwanie pełnotekstowe.",
+   "bridge": "s-idx-b"
+  },
+  {
+   "id": "s-idx-2",
+   "type": "case",
+   "skill": "index",
+   "level": 2,
+   "q": "Jest indeks złożony (dzial_id, data). Zapytanie filtruje tylko po dacie i jest wolne. Dlaczego?",
+   "opts": [
+    {
+     "t": "Indeks zaczyna się od działu",
+     "ok": true
+    },
+    {
+     "t": "Indeksy złożone działają tylko z JOIN",
+     "why": "Działają w zwykłych zapytaniach. Kolejność kolumn decyduje, kiedy pomagają."
+    },
+    {
+     "t": "Data musi być typu tekstowego",
+     "why": "Typ daty jest w porządku. Problem jest w kolejności kolumn w indeksie."
+    }
+   ],
+   "a": "Jak książka telefoniczna posortowana po mieście, a potem po nazwisku: samo nazwisko trudno w niej znaleźć. Kolejność kolumn w indeksie ma znaczenie."
+  },
+  {
+   "id": "s-idx-3",
+   "type": "case",
+   "skill": "index",
+   "level": 1,
+   "q": "Strona robi 1 zapytanie o 50 zamówień, a potem osobne zapytanie o klienta dla każdego z nich. Co to za problem?",
+   "opts": [
+    {
+     "t": "N+1 zapytań",
+     "ok": true
+    },
+    {
+     "t": "Brak indeksu na zamówieniach",
+     "why": "Indeks przyspieszy każde zapytanie, ale ich liczba dalej rośnie z listą."
+    },
+    {
+     "t": "Za mała pula połączeń",
+     "why": "Pula może trochę pomóc, ale główny problem to 51 zapytań zamiast 1–2."
+    }
+   ],
+   "a": "Klasyka ORM-ów. Pobierz klientów jednym zapytaniem (JOIN albo WHERE id IN (…)), a nie w pętli."
+  },
+  {
+   "id": "s-idx-3b",
+   "type": "case",
+   "skill": "index",
+   "level": 1,
+   "q": "Endpoint API zwraca 100 postów i dla każdego osobno pobiera z bazy autora. Odpowiedź trwa 3 sekundy. Co poprawić?",
+   "opts": [
+    {
+     "t": "Pobrać autorów jednym zapytaniem",
+     "ok": true
+    },
+    {
+     "t": "Dodać serwer cache przed bazą",
+     "why": "Cache pomoże przy powtórkach, ale pierwsze wywołanie dalej robi 101 zapytań."
+    },
+    {
+     "t": "Zmniejszyć listę do 10 postów",
+     "why": "Problem zostaje, tylko mniejszy. Przyczyną jest zapytanie w pętli."
+    }
+   ],
+   "a": "Ten sam problem N+1: zamiast zapytania na każdy post, jedno zapytanie po wszystkich autorów (JOIN albo IN).",
+   "twinOf": "s-idx-3"
+  },
+  {
+   "id": "s-idx-4",
+   "type": "why",
+   "skill": "index",
+   "level": 2,
+   "q": "Dlaczego OFFSET 200000 LIMIT 50 jest wolne, choć zwraca tylko 50 wierszy?",
+   "opts": [
+    {
+     "t": "Pomija 200 000 wierszy po kolei",
+     "ok": true
+    },
+    {
+     "t": "Bo LIMIT 50 to za dużo naraz",
+     "why": "50 wierszy to mało. Koszt bierze się z pomijania wcześniejszych."
+    },
+    {
+     "t": "Bo OFFSET nie korzysta z żadnego indeksu",
+     "why": "Może korzystać, ale i tak przechodzi przez wszystkie pomijane wiersze."
+    }
+   ],
+   "a": "Przy długich listach paginacja kursorem: WHERE id > ostatnie_id ORDER BY id LIMIT 50. Baza skacze od razu we właściwe miejsce."
+  },
+  {
+   "id": "s-tx-b",
+   "type": "bridge",
+   "skill": "tx",
+   "level": 1,
+   "t": "**Transakcja** to kilka zmian, które wchodzą wszystkie albo żadna. Przelew: odejmij z konta A, dodaj do B. Nigdy tylko jedno z dwóch."
+  },
+  {
+   "id": "s-tx-1",
+   "type": "case",
+   "skill": "tx",
+   "level": 2,
+   "q": "Dwóch pracowników naraz zwiększa stan magazynu o 5, obaj odczytali stan 100. Po obu zmianach jest 105, a powinno być 110. Co to?",
+   "opts": [
+    {
+     "t": "Zgubiona aktualizacja (lost update)",
+     "ok": true
+    },
+    {
+     "t": "Brudny odczyt niezatwierdzonych danych",
+     "why": "Obaj czytają zatwierdzony stan 100. Problem w tym, że drugi nadpisuje wynik pierwszego."
+    },
+    {
+     "t": "Błąd zaokrąglenia liczb",
+     "why": "To liczby całkowite. Zgubiła się cała jedna zmiana."
+    }
+   ],
+   "a": "Naprawa: UPDATE … SET stan = stan + 5 (atomowo w bazie), blokada SELECT … FOR UPDATE albo wersja wiersza (blokada optymistyczna).",
+   "bridge": "s-tx-b"
+  },
+  {
+   "id": "s-tx-1b",
+   "type": "case",
+   "skill": "tx",
+   "level": 2,
+   "q": "Dwie osoby w tej samej sekundzie kupują ostatni bilet. Obie widzą „dostępny: 1” i obie kupują. Co pomoże?",
+   "opts": [
+    {
+     "t": "UPDATE z warunkiem dostępne > 0",
+     "ok": true
+    },
+    {
+     "t": "Odświeżanie strony co sekundę",
+     "why": "Obie osoby i tak mogą kliknąć w tej samej chwili. Decyzja musi zapaść w bazie."
+    },
+    {
+     "t": "Dłuższy czas ważności koszyka",
+     "why": "Długość koszyka nie zapobiega jednoczesnej sprzedaży."
+    }
+   ],
+   "a": "UPDATE bilety SET dostepne = dostepne - 1 WHERE id = … AND dostepne > 0. Kto dostanie 0 zmienionych wierszy, ten nie kupił.",
+   "twinOf": "s-tx-1"
+  },
+  {
+   "id": "s-tx-2",
+   "type": "guess",
+   "skill": "tx",
+   "level": 2,
+   "q": "UPDATE … WHERE id = 1 AND wersja = 7 zmienił 0 wierszy. Co to najczęściej znaczy?",
+   "opts": [
+    {
+     "t": "Ktoś zmienił wiersz w międzyczasie",
+     "ok": true
+    },
+    {
+     "t": "Wiersz o id 1 na pewno został usunięty",
+     "why": "Możliwe, ale najczęściej zmieniła się wersja. Trzeba odczytać wiersz ponownie."
+    },
+    {
+     "t": "Baza odrzuciła zapytanie z błędem",
+     "why": "Błędu nie było. 0 zmienionych wierszy to normalny wynik, który trzeba obsłużyć."
+    }
+   ],
+   "a": "To blokada optymistyczna: 0 wierszy oznacza konflikt. Pokaż użytkownikowi aktualne dane albo ponów operację."
+  },
+  {
+   "id": "s-tx-3",
+   "type": "vs",
+   "skill": "tx",
+   "level": 3,
+   "q": "Kilka procesów pobiera zadania z tabeli-kolejki i żadne zadanie nie może trafić do dwóch naraz.",
+   "opts": [
+    {
+     "t": "SELECT … FOR UPDATE, procesy czekają na siebie",
+     "why": "Działa, ale procesy stoją w kolejce do tego samego wiersza."
+    },
+    {
+     "t": "SELECT … FOR UPDATE SKIP LOCKED",
+     "ok": true
+    }
+   ],
+   "a": "SKIP LOCKED pomija wiersze zablokowane przez innych. Każdy proces bierze inne zadanie bez czekania."
+  },
+  {
+   "id": "s-des-1",
+   "type": "guess",
+   "skill": "design",
+   "level": 1,
+   "q": "Jaki typ kolumny wybrać na kwotę 1234,56 zł?",
+   "opts": [
+    {
+     "t": "numeric(12,2), liczba dokładna",
+     "ok": true
+    },
+    {
+     "t": "float (liczba zmiennoprzecinkowa)",
+     "why": "float liczy w przybliżeniu: 0,1 + 0,2 nie daje dokładnie 0,3. Przy pieniądzach to błędy w groszach."
+    },
+    {
+     "t": "text, żeby zachować przecinek",
+     "why": "Tekst nie pozwoli liczyć sum ani porównywać kwot."
+    }
+   ],
+   "a": "numeric liczy dokładnie. Alternatywa: liczba całkowita w groszach (bigint)."
+  },
+  {
+   "id": "s-des-2",
+   "type": "case",
+   "skill": "design",
+   "level": 2,
+   "q": "Zamówienie trzyma tylko id produktu, a cenę bierze z aktualnego cennika. Po podwyżce stare faktury pokazują nowe ceny. Co poprawić?",
+   "opts": [
+    {
+     "t": "Zapisać cenę z chwili zakupu",
+     "ok": true
+    },
+    {
+     "t": "Zablokować zmiany w cenniku",
+     "why": "Cenniki muszą się zmieniać. Historia transakcji ma po prostu własną kopię ceny."
+    },
+    {
+     "t": "Liczyć ceny wstecz z procentu podwyżki",
+     "why": "Kruche i podatne na błędy. Prościej zapisać fakt: ile klient zapłacił."
+    }
+   ],
+   "a": "Cena w zamówieniu to inny fakt niż aktualna cena produktu. To świadome powielenie danych (denormalizacja)."
+  },
+  {
+   "id": "s-des-3",
+   "type": "why",
+   "skill": "design",
+   "level": 2,
+   "q": "Dlaczego reguły typu unikalny e-mail albo kwota > 0 warto zapisać w bazie jako ograniczenia, a nie tylko w kodzie?",
+   "opts": [
+    {
+     "t": "Baza pilnuje ich zawsze",
+     "ok": true
+    },
+    {
+     "t": "Bo kod aplikacji nie umie sprawdzać e-maili",
+     "why": "Umie, ale do bazy piszą też skrypty, inne serwisy i ludzie. Każdy może pominąć kod."
+    },
+    {
+     "t": "Bo ograniczenia przyspieszają każde zapytanie",
+     "why": "Nie każde. UNIQUE tworzy indeks, ale głównym celem jest poprawność."
+    }
+   ],
+   "a": "UNIQUE, CHECK, FOREIGN KEY i NOT NULL to ostatnia linia obrony. Dwa równoczesne zapisy tego samego e-maila zatrzyma tylko UNIQUE w bazie."
+  }
+ ]
+}

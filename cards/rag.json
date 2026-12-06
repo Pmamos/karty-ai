@@ -1,5 +1,6 @@
 {
  "id": "rag",
+ "group": "ai",
  "title": "RAG: odpowiedzi z Twoich dokumentów",
  "short": "RAG",
  "why": "większość firmowych projektów z AI to w jakiejś formie RAG",

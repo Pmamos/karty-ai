@@ -1,9 +1,14 @@
 // Offline: działa bez internetu po pierwszym otwarciu (np. w autobusie).
-const CACHE = 'karty-v9';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json', 'cards/llm.json', 'cards/rag.json', 'cards/diag.json', 'cards/prompt.json', 'cards/tools.json', 'cards/agents.json', 'cards/evals.json', 'cards/security.json'];
+const CACHE = 'karty-v11';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json'];
 
+// Pliki wątków bierzemy z cards/index.json, żeby nowy wątek nie wymagał zmian tutaj.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(async c => {
+    await c.addAll(CORE);
+    const idx = await (await fetch('cards/index.json', { cache: 'no-cache' })).json();
+    await c.addAll(idx.threads.map(id => `cards/${id}.json`));
+  }).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('karty-') && k !== CACHE).map(k => caches.delete(k))))

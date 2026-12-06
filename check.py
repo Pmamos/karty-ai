@@ -22,6 +22,8 @@ index = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))
 for th_id in index["threads"]:
     th = json.loads((ROOT / f"{th_id}.json").read_text(encoding="utf-8"))
     skills = {s["id"] for s in th["skills"]}
+    if th.get("group") not in {g["id"] for g in index.get("groups", [])}:
+        errors.append(f"{th_id}: brak lub nieznana grupa wątku (group)")
     if not th.get("goal"):
         warns.append(f"{th_id}: brak celu wątku (goal)")
     used_skills = set()
@@ -73,7 +75,8 @@ for th_id in index["threads"]:
                 errors.append(f"{where}: why {len(o['why'])} > {LIMITS['why']}")
         good = len(oks[0]["t"]) if oks else 0
         bad_lens = [len(o["t"]) for o in opts if not o.get("ok")]
-        if oks and bad_lens:
+        # odpowiedzi typu „20” / „9” (liczby, kody): długość nic nie zdradza, pomijamy regułę
+        if oks and bad_lens and max(bad_lens + [good]) > 8:
             questions += 1
             if good > max(bad_lens):
                 ok_longest += 1

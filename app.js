@@ -23,7 +23,8 @@ const REACTIONS = [
 ];
 
 // ───────── dane ─────────
-let THREADS = [];               // [{id,title,short,why,skills,cards}]
+let THREADS = [];               // [{id,group,title,short,why,skills,cards}]
+let GROUPS = [];                // [{id,title}] – kolejność grup z cards/index.json
 const CARDS = new Map();        // id -> card (z polem thread)
 const TWINS = new Map();        // id karty bazowej -> [id bliźniaków]: ta sama zasada, inna sytuacja
 const B = id => CARDS.get(id)?.twinOf || id;   // karta bazowa (harmonogram powtórek jest wspólny dla rodziny)
@@ -403,14 +404,19 @@ function skillStatus(t, sk) {
 const TABS = {
   umiem() {
     return `<p class="muted">✓ pojawia się, gdy dobrze odpowiesz na co najmniej 2 różnych kartach z danej umiejętności, w 2 różnych dniach.</p>
-      ${S.comebacks ? `<p class="muted">Powroty po przerwie: <b>${S.comebacks}</b>. Liczą się powroty, nie serie dni.</p>` : ''}` + THREADS.map(t => `<h3>${esc(t.title)}</h3>` +
-      t.skills.map(sk => { const s = skillStatus(t, sk); return `<div class="skill ${s}"><span class="st">${s === 'done' ? '✓' : s === 'part' ? '◐' : '○'}</span><span>${esc(sk.text)}</span></div>`; }).join('')).join('');
+      ${S.comebacks ? `<p class="muted">Powroty po przerwie: <b>${S.comebacks}</b>. Liczą się powroty, nie serie dni.</p>` : ''}` +
+      THREADS.filter(t => baseQs(t).some(c => S.cards[c.id]?.seen)).map(t => `<h3>${esc(t.title)}</h3>` +
+        t.skills.map(sk => { const s = skillStatus(t, sk); return `<div class="skill ${s}"><span class="st">${s === 'done' ? '✓' : s === 'part' ? '◐' : '○'}</span><span>${esc(sk.text)}</span></div>`; }).join('')).join('') +
+      (() => { const rest = THREADS.filter(t => !baseQs(t).some(c => S.cards[c.id]?.seen));
+        return rest.length ? `<h3>Jeszcze przed Tobą</h3>` + rest.map(t => `<div class="skill no"><span class="st">○</span><span>${esc(t.title)} · ${t.skills.length} umiejętności</span></div>`).join('') : ''; })();
   },
   watki() {
-    return `<p class="muted">Domyślnie idziesz po kolei. Możesz przeskoczyć do innego wątku. Powtórki z innych i tak wpadają.</p>` + THREADS.map(t => {
+    const btn = t => {
       const q = baseQs(t), seen = q.filter(c => S.cards[c.id]?.seen).length;
       return `<button class="th-btn ${t.id === S.thread ? 'cur' : ''}" data-th="${t.id}">${esc(t.title)}<small>${seen}/${q.length} kart · ${esc(t.why)}</small></button>`;
-    }).join('');
+    };
+    return `<p class="muted">Domyślnie idziesz po kolei, grupa po grupie. Możesz przeskoczyć do dowolnego wątku. Powtórki z innych i tak wpadają.</p>` +
+      GROUPS.map(g => { const ts = THREADS.filter(t => t.group === g.id); return ts.length ? `${g.title ? `<h3>${esc(g.title)}</h3>` : ''}${ts.map(btn).join('')}` : ''; }).join('');
   },
   gwiazdki() {
     if (!S.stars.length) return `<p class="muted">Nic tu jeszcze nie ma. Tapnij ⭐ „W pracy” na karcie, która Ci się przyda.</p>`;
@@ -488,6 +494,7 @@ async function init() {
   try {
     const idx = await fetch('cards/index.json').then(r => r.json());
     THREADS = await Promise.all(idx.threads.map(id => fetch(`cards/${id}.json`).then(r => r.json())));
+    GROUPS = idx.groups || [{ id: undefined, title: '' }];
   } catch (e) {
     feed.innerHTML = `<section class="card"><div class="inner"><p class="txt">Nie udało się wczytać kart. Sprawdź internet i odśwież.</p></div></section>`;
     return;

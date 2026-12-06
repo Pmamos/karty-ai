@@ -1,5 +1,6 @@
 {
  "id": "security",
+ "group": "ai",
  "title": "Bezpieczeństwo aplikacji z LLM",
  "short": "Bezpieczeństwo",
  "why": "tekst to nowe drzwi dla atakującego: każdy mail, PDF czy strona może zawierać polecenia",

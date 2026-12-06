@@ -1,5 +1,6 @@
 {
  "id": "diag",
+ "group": "ai",
  "title": "Diagnoza: co tu nie działa?",
  "short": "Diagnoza",
  "why": "objaw z pracy, a Ty wskazujesz przyczynę z obu wątków",

@@ -1,0 +1,574 @@
+{
+ "id": "docker",
+ "group": "it",
+ "title": "Docker, chmura i wdrożenia",
+ "short": "Docker i chmura",
+ "why": "tak dziś trafia na produkcję prawie każda aplikacja, także z AI",
+ "goal": "rozumiesz, jak kod trafia na serwer, i wyłapujesz typowe błędy w obrazach, uprawnieniach i wdrożeniach.",
+ "skills": [
+  {
+   "id": "image",
+   "text": "Rozumiesz obrazy i warstwy: cache, multi-stage, sekrety, użytkownik bez roota"
+  },
+  {
+   "id": "run",
+   "text": "Wiesz, gdzie trzymać dane (wolumeny) i jak kontenery widzą się w sieci"
+  },
+  {
+   "id": "k8s",
+   "text": "Znasz podstawy Kubernetes: limity, sondy, i kiedy wystarczy coś prostszego"
+  },
+  {
+   "id": "iam",
+   "text": "Stosujesz najmniejsze uprawnienia i tożsamość usług zamiast stałych kluczy"
+  },
+  {
+   "id": "cloud",
+   "text": "Znasz typowe usługi: kolejka z DLQ, podpisane URL-e, koszt BigQuery, budżety"
+  },
+  {
+   "id": "deploy",
+   "text": "Bezpiecznie wdrażasz: Terraform plan, tagi obrazów, canary"
+  }
+ ],
+ "cards": [
+  {
+   "id": "d-intro",
+   "type": "intro",
+   "skill": "image",
+   "level": 1,
+   "t": "Kontener to paczka: Twój kod plus wszystko, czego potrzebuje do działania. Chmura to cudze serwery wynajmowane na godziny. Tak trafia na produkcję prawie każda aplikacja."
+  },
+  {
+   "id": "d-img-b",
+   "type": "bridge",
+   "skill": "image",
+   "level": 1,
+   "t": "**Obraz** to szablon (system, biblioteki, Twój kod) zbudowany z **warstw**: każda instrukcja w Dockerfile dodaje warstwę. **Kontener** to uruchomiony obraz.",
+   "fig": [
+    "Dockerfile",
+    "obraz z warstw",
+    "kontener"
+   ]
+  },
+  {
+   "id": "d-img-1",
+   "type": "case",
+   "skill": "image",
+   "level": 2,
+   "q": "Dockerfile kopiuje plik .env z hasłami, a dwie linie niżej robi RUN rm .env. Czy hasło zniknęło z obrazu?",
+   "opts": [
+    {
+     "t": "Nie, zostaje w starszej warstwie",
+     "ok": true
+    },
+    {
+     "t": "Tak, rm usuwa plik na dobre",
+     "why": "Znika z widoku końcowego, ale warstwa z plikiem dalej jest w obrazie i da się ją odczytać."
+    },
+    {
+     "t": "Tak, jeśli obraz jest prywatny",
+     "why": "Prywatny obraz ogranicza dostęp, ale nie usuwa sekretu. Każdy z dostępem go wyciągnie."
+    }
+   ],
+   "a": "Warstwy są niezmienne. Sekrety podaje się przy uruchomieniu (zmienne środowiskowe, menedżer sekretów), nigdy przez COPY do obrazu.",
+   "bridge": "d-img-b"
+  },
+  {
+   "id": "d-img-1b",
+   "type": "case",
+   "skill": "image",
+   "level": 2,
+   "q": "W Dockerfile jest ENV API_TOKEN=abc123, „żeby aplikacja miała token”. Co jest nie tak?",
+   "opts": [
+    {
+     "t": "Token jest zapisany w obrazie na stałe",
+     "ok": true
+    },
+    {
+     "t": "ENV działa tylko przy budowaniu",
+     "why": "ENV działa też w czasie działania. Dlatego token jest w obrazie na stałe."
+    },
+    {
+     "t": "Nazwa zmiennej powinna być małymi literami",
+     "why": "Wielkość liter nie ma tu znaczenia."
+    }
+   ],
+   "a": "Ta sama zasada co z plikiem .env: wszystko w obrazie da się z niego wyciągnąć (docker history, inspect). Token podaj przy uruchomieniu.",
+   "twinOf": "d-img-1"
+  },
+  {
+   "id": "d-img-2",
+   "type": "why",
+   "skill": "image",
+   "level": 2,
+   "q": "Dlaczego w Dockerfile najpierw kopiuje się requirements.txt i instaluje biblioteki, a dopiero potem resztę kodu?",
+   "opts": [
+    {
+     "t": "Cache warstwy z bibliotekami przetrwa",
+     "ok": true
+    },
+    {
+     "t": "Bo pip nie widzi plików z kodem",
+     "why": "Widzi. Chodzi o cache warstw: biblioteki zmieniają się rzadko, kod często."
+    },
+    {
+     "t": "Bo tak wymaga składnia Dockerfile",
+     "why": "Składnia pozwala na dowolną kolejność. Ta jest po prostu szybsza."
+    }
+   ],
+   "a": "Docker używa ponownie warstw aż do pierwszej zmiany. Biblioteki wyżej, więc przy zmianie kodu buduje się tylko ostatnia warstwa: sekundy zamiast minut."
+  },
+  {
+   "id": "d-img-3",
+   "type": "vs",
+   "skill": "image",
+   "level": 2,
+   "q": "Obraz z aplikacją w Pythonie waży 1,8 GB, bo zawiera kompilatory potrzebne tylko przy instalacji.",
+   "opts": [
+    {
+     "t": "Jeden etap, wszystko w jednym obrazie",
+     "why": "Kompilatory i narzędzia budowania trafiają na produkcję: większy obraz i więcej podatności."
+    },
+    {
+     "t": "Multi-stage: osobny etap budowania",
+     "ok": true
+    }
+   ],
+   "a": "Etap 1 buduje (z kompilatorami), etap 2 bierze tylko gotowe pliki. Mniejszy obraz to szybsze wdrożenia i mniej dziur do łatania."
+  },
+  {
+   "id": "d-img-4",
+   "type": "guess",
+   "skill": "image",
+   "level": 1,
+   "q": "Dlaczego kontener na produkcji nie powinien działać jako root?",
+   "opts": [
+    {
+     "t": "Ogranicza skutki włamania",
+     "ok": true
+    },
+    {
+     "t": "Bo root działa wolniej w kontenerze",
+     "why": "Wydajność jest taka sama. Chodzi o skutki ewentualnego włamania."
+    },
+    {
+     "t": "Bo Docker zabrania uruchamiania jako root",
+     "why": "Domyślnie pozwala. Dlatego trzeba to zmienić samemu (USER w Dockerfile)."
+    }
+   ],
+   "a": "Gdy ktoś przejmie aplikację, ma uprawnienia jej użytkownika. Zwykły użytkownik ogranicza szkody."
+  },
+  {
+   "id": "d-run-b",
+   "type": "bridge",
+   "skill": "run",
+   "level": 1,
+   "t": "Dysk kontenera znika razem z nim. Dane, które mają przetrwać, idą do **wolumenu** albo do zarządzanej bazy. Konfiguracja i sekrety: **zmienne środowiskowe**."
+  },
+  {
+   "id": "d-run-1",
+   "type": "case",
+   "skill": "run",
+   "level": 1,
+   "q": "PostgreSQL działa w kontenerze. Po aktualizacji obrazu i ponownym uruchomieniu baza jest pusta. Dlaczego?",
+   "opts": [
+    {
+     "t": "Dane na dysku kontenera, bez wolumenu",
+     "ok": true
+    },
+    {
+     "t": "Nowy obraz PostgreSQL czyści bazę",
+     "why": "Obraz nie czyści danych. Zniknęły razem ze starym kontenerem."
+    },
+    {
+     "t": "Baza nie zdążyła zapisać danych",
+     "why": "Dane były zapisane, ale na dysku, który usunięto razem z kontenerem."
+    }
+   ],
+   "a": "Katalog z danymi bazy montuje się jako wolumen. Na produkcji często prościej użyć zarządzanej bazy w chmurze.",
+   "bridge": "d-run-b"
+  },
+  {
+   "id": "d-run-1b",
+   "type": "case",
+   "skill": "run",
+   "level": 1,
+   "q": "Aplikacja zapisuje pliki od użytkowników w folderze w kontenerze. Po każdym wdrożeniu pliki znikają. Co zmienić?",
+   "opts": [
+    {
+     "t": "Pliki do magazynu albo wolumenu",
+     "ok": true
+    },
+    {
+     "t": "Wdrażać rzadziej, raz w miesiącu",
+     "why": "Pliki i tak znikną przy pierwszym restarcie kontenera."
+    },
+    {
+     "t": "Zwiększyć dysk wewnątrz kontenera",
+     "why": "Większy dysk dalej znika razem z kontenerem."
+    }
+   ],
+   "a": "Ta sama zasada co z bazą: kontener jest jednorazowy. Pliki trwałe trzymasz w magazynie obiektów (S3, Blob) albo w wolumenie.",
+   "twinOf": "d-run-1"
+  },
+  {
+   "id": "d-run-2",
+   "type": "case",
+   "skill": "run",
+   "level": 2,
+   "q": "W docker-compose aplikacja łączy się z bazą przez localhost:5432 i dostaje „connection refused”. Baza działa. Co poprawić?",
+   "opts": [
+    {
+     "t": "Adres: nazwa usługi bazy, np. db:5432",
+     "ok": true
+    },
+    {
+     "t": "Zmienić port bazy na 5433",
+     "why": "Port jest dobry. Problem w tym, że localhost w kontenerze to sam kontener aplikacji."
+    },
+    {
+     "t": "Wyłączyć zaporę w systemie operacyjnym",
+     "why": "Zapora nie ma tu znaczenia. Kontenery rozmawiają w swojej sieci po nazwach usług."
+    }
+   ],
+   "a": "Każdy kontener ma własny localhost. W compose usługi widzą się po nazwach (db, redis), bo są we wspólnej sieci."
+  },
+  {
+   "id": "d-k8s-b",
+   "type": "bridge",
+   "skill": "k8s",
+   "level": 1,
+   "t": "**Kubernetes** pilnuje, żeby działało tyle kopii aplikacji (podów), ile chcesz: restartuje padnięte, rozkłada ruch, podmienia wersje. Potężny, ale złożony."
+  },
+  {
+   "id": "d-k8s-1",
+   "type": "guess",
+   "skill": "k8s",
+   "level": 2,
+   "q": "Kontener w Kubernetes przekroczył limit pamięci. Co się stanie?",
+   "opts": [
+    {
+     "t": "Zostanie zabity (OOMKilled) i wstanie",
+     "ok": true
+    },
+    {
+     "t": "Zwolni, jak przy przekroczeniu CPU",
+     "why": "Przy CPU jest spowalnianie (throttling). Pamięci nie da się spowolnić, więc kontener ginie."
+    },
+    {
+     "t": "Dostanie automatycznie więcej pamięci",
+     "why": "Limit to sztywna granica. Więcej pamięci trzeba nadać w konfiguracji."
+    }
+   ],
+   "a": "Częste OOMKilled to za mały limit albo wyciek pamięci. Sprawdź zużycie w metrykach, zanim podniesiesz limit.",
+   "bridge": "d-k8s-b"
+  },
+  {
+   "id": "d-k8s-1b",
+   "type": "case",
+   "skill": "k8s",
+   "level": 2,
+   "q": "Pod restartuje się co godzinę ze statusem OOMKilled. Co sprawdzasz?",
+   "opts": [
+    {
+     "t": "Pamięć: za mały limit albo wyciek",
+     "ok": true
+    },
+    {
+     "t": "Limit CPU, bo jest za niski",
+     "why": "Za mało CPU spowalnia, ale nie zabija. OOMKilled to pamięć."
+    },
+    {
+     "t": "Sondę readiness, bo restartuje pody",
+     "why": "Readiness nie restartuje. Restart po OOMKilled to skutek limitu pamięci."
+    }
+   ],
+   "a": "Ta sama zasada: pamięć ponad limit to zabicie kontenera. Zużycie rosnące aż do restartu sugeruje wyciek, stale wysokie to za mały limit.",
+   "twinOf": "d-k8s-1"
+  },
+  {
+   "id": "d-k8s-2",
+   "type": "vs",
+   "skill": "k8s",
+   "level": 2,
+   "q": "Aplikacja po starcie przez 40 sekund ładuje model AI i w tym czasie nie obsłuży zapytań. Jaką sondę ustawić?",
+   "opts": [
+    {
+     "t": "Liveness, sprawdzana od razu po starcie",
+     "why": "Liveness przy błędzie restartuje kontener. Może go zabijać w kółko, zanim skończy ładowanie."
+    },
+    {
+     "t": "Readiness: ruch dopiero po załadowaniu",
+     "ok": true
+    }
+   ],
+   "a": "Readiness decyduje, czy pod dostaje ruch (bez restartu). Liveness restartuje zawieszony kontener. Do wolnego startu jest też startup probe."
+  },
+  {
+   "id": "d-k8s-3",
+   "type": "vs",
+   "skill": "k8s",
+   "level": 1,
+   "q": "Mały zespół, jedna aplikacja webowa i baza. Gdzie wdrożyć?",
+   "opts": [
+    {
+     "t": "Własny klaster Kubernetes z kilkoma węzłami",
+     "why": "Klaster to dużo utrzymania: aktualizacje, sieć, monitoring. Dla jednej aplikacji to przesada."
+    },
+    {
+     "t": "Usługa typu Cloud Run lub Container Apps",
+     "ok": true
+    }
+   ],
+   "a": "Kontenery bez zarządzania klastrem: wdrażasz obraz, a chmura skaluje i restartuje. Kubernetes ma sens przy wielu usługach i większym zespole."
+  },
+  {
+   "id": "d-iam-b",
+   "type": "bridge",
+   "skill": "iam",
+   "level": 1,
+   "t": "**IAM** decyduje, kto (człowiek lub usługa) może co zrobić z jakim zasobem. Zasada: **najmniejsze uprawnienia**. Usługi dostają tożsamość z tymczasowymi poświadczeniami, a nie stałe klucze."
+  },
+  {
+   "id": "d-iam-1",
+   "type": "guess",
+   "skill": "iam",
+   "level": 2,
+   "q": "Polityka A: wolno wszystko na buckecie. Polityka B: nie wolno usuwać z niego obiektów. Czy wolno usunąć obiekt?",
+   "opts": [
+    {
+     "t": "Nie, jawny zakaz wygrywa",
+     "ok": true
+    },
+    {
+     "t": "Tak, bo A pozwala na wszystko",
+     "why": "„Wszystko” przegrywa z jawnym zakazem. Deny ma pierwszeństwo."
+    },
+    {
+     "t": "Zależy, która polityka jest nowsza",
+     "why": "Kolejność i data nie mają znaczenia. Liczy się, że jest jawny zakaz."
+    }
+   ],
+   "a": "W AWS (i podobnie gdzie indziej): domyślnie nie wolno, Allow pozwala, a jawne Deny wygrywa ze wszystkim.",
+   "bridge": "d-iam-b"
+  },
+  {
+   "id": "d-iam-2",
+   "type": "vs",
+   "skill": "iam",
+   "level": 1,
+   "q": "Funkcja w chmurze (np. Lambda) ma czytać pliki z magazynu. Jak dać jej dostęp?",
+   "opts": [
+    {
+     "t": "Klucz dostępu w zmiennej środowiskowej",
+     "why": "Stały klucz może wyciec i działa, dopóki ktoś go nie unieważni."
+    },
+    {
+     "t": "Rola usługi z tymczasowymi poświadczeniami",
+     "ok": true
+    }
+   ],
+   "a": "Usługa dostaje rolę (w Azure: Managed Identity), a chmura wydaje jej krótkotrwałe poświadczenia. Nie ma stałego sekretu do wycieku."
+  },
+  {
+   "id": "d-iam-2b",
+   "type": "case",
+   "skill": "iam",
+   "level": 2,
+   "q": "Pipeline CI/CD wdraża do chmury stałym kluczem administratora zapisanym w sekretach repozytorium. Co lepiej?",
+   "opts": [
+    {
+     "t": "Poświadczenia z federacji OIDC",
+     "ok": true
+    },
+    {
+     "t": "Dłuższy klucz, zmieniany raz w roku",
+     "why": "Stały klucz dalej może wyciec. Rzadka zmiana tylko wydłuża czas, w którym jest groźny."
+    },
+    {
+     "t": "Klucz zapisany w kodzie, ale zaszyfrowany",
+     "why": "Pipeline i tak musi go odszyfrować. Lepiej, żeby stałego klucza w ogóle nie było."
+    }
+   ],
+   "a": "Ta sama zasada co przy funkcji w chmurze: tożsamość zamiast stałego klucza. GitHub Actions i podobne dostają od chmury tymczasowy token (OIDC).",
+   "twinOf": "d-iam-2"
+  },
+  {
+   "id": "d-iam-3",
+   "type": "case",
+   "skill": "iam",
+   "level": 1,
+   "q": "Konto techniczne do raportów ma uprawnienia administratora całej chmury, „żeby nic nie blokowało”. Co z tym?",
+   "opts": [
+    {
+     "t": "Dać tylko odczyt potrzebnych danych",
+     "ok": true
+    },
+    {
+     "t": "Nic, skoro raporty działają",
+     "why": "Działają, ale przejęcie tego konta to przejęcie całej chmury."
+    },
+    {
+     "t": "Zmienić hasło konta na dłuższe",
+     "why": "Dłuższe hasło nie zmniejsza szkód po przejęciu. Zmniejszają je mniejsze uprawnienia."
+    }
+   ],
+   "a": "Najmniejsze uprawnienia: tylko odczyt, tylko potrzebne zasoby. Wyciek takiego konta to wtedy mały problem, a nie katastrofa."
+  },
+  {
+   "id": "d-cl-1",
+   "type": "guess",
+   "skill": "cloud",
+   "level": 1,
+   "q": "Po co kolejce wiadomości DLQ (dead letter queue)?",
+   "opts": [
+    {
+     "t": "Zbiera wiadomości, które ciągle zawodzą",
+     "ok": true
+    },
+    {
+     "t": "Przyspiesza wysyłanie wszystkich wiadomości",
+     "why": "Nie przyspiesza. Odkłada problematyczne wiadomości na bok."
+    },
+    {
+     "t": "Automatycznie usuwa zdublowane wiadomości",
+     "why": "Duplikaty obsługuje odbiorca (idempotencja). DLQ zbiera te, których nie da się przetworzyć."
+    }
+   ],
+   "a": "Bez DLQ „trująca” wiadomość wraca bez końca i blokuje kolejkę. W DLQ można ją zbadać, poprawić kod i przetworzyć ponownie."
+  },
+  {
+   "id": "d-cl-2",
+   "type": "vs",
+   "skill": "cloud",
+   "level": 2,
+   "q": "Użytkownicy wysyłają z przeglądarki pliki PDF po 200 MB do Twojego magazynu w chmurze. Jak?",
+   "opts": [
+    {
+     "t": "Przez Twój serwer, który przekazuje plik dalej",
+     "why": "Serwer marnuje pamięć i czas na przepychanie dużych plików."
+    },
+    {
+     "t": "Podpisany URL prosto do magazynu",
+     "ok": true
+    }
+   ],
+   "a": "Serwer wydaje krótkotrwały, podpisany adres do jednego pliku (presigned URL). Przeglądarka wysyła bezpośrednio, bez kluczy i bez obciążania serwera."
+  },
+  {
+   "id": "d-cl-3",
+   "type": "case",
+   "skill": "cloud",
+   "level": 2,
+   "q": "Zapytanie w BigQuery do tabeli zdarzeń z 3 lat kosztuje dużo, choć chcesz dane z jednego dnia. Co pomoże?",
+   "opts": [
+    {
+     "t": "Filtr po dacie partycji i mniej kolumn",
+     "ok": true
+    },
+    {
+     "t": "Dopisać LIMIT 100 na końcu zapytania",
+     "why": "LIMIT ogranicza wynik, ale nie skanowanie. Płacisz za przeskanowane bajty."
+    },
+    {
+     "t": "Uruchamiać zapytanie w nocy, taniej",
+     "why": "Cena nie zależy od pory. Zależy od ilości przeczytanych danych."
+    }
+   ],
+   "a": "BigQuery liczy za przeskanowane bajty. SELECT * bez filtra po dacie partycji to skan całej tabeli."
+  },
+  {
+   "id": "d-cl-4",
+   "type": "why",
+   "skill": "cloud",
+   "level": 1,
+   "q": "Dlaczego budżety i alerty kosztów ustawia się w chmurze od pierwszego dnia?",
+   "opts": [
+    {
+     "t": "Pomyłka kosztuje tysiące w kilka dni",
+     "ok": true
+    },
+    {
+     "t": "Bo chmura wymaga ich do działania",
+     "why": "Nie wymaga. Właśnie dlatego łatwo o tym zapomnieć."
+    },
+    {
+     "t": "Bo bez nich usługi działają wolniej",
+     "why": "Budżety nie wpływają na wydajność. Chronią portfel."
+    }
+   ],
+   "a": "Zapomniana maszyna z GPU albo pętla wywołań API narobi kosztów szybciej, niż ktoś zauważy. Alerty przy 50% i 80% budżetu to minimum."
+  },
+  {
+   "id": "d-dep-b",
+   "type": "bridge",
+   "skill": "deploy",
+   "level": 1,
+   "t": "**Infrastruktura jako kod** (np. Terraform): zasoby chmury opisujesz w plikach, robisz **plan** (co się zmieni) i **apply** (wykonaj). Zmiany przechodzą review jak kod."
+  },
+  {
+   "id": "d-dep-1",
+   "type": "case",
+   "skill": "deploy",
+   "level": 2,
+   "q": "Plan Terraform pokazuje „replace” dla Twojej bazy danych. Co to znaczy?",
+   "opts": [
+    {
+     "t": "Usunięcie i utworzenie od nowa",
+     "ok": true
+    },
+    {
+     "t": "Baza dostanie nową nazwę wyświetlaną",
+     "why": "Zmiana nazwy to update. Replace to usunięcie i utworzenie nowego zasobu."
+    },
+    {
+     "t": "Terraform zrobi kopię zapasową bazy",
+     "why": "Terraform sam nie robi kopii. Replace przy bazie może oznaczać utratę danych."
+    }
+   ],
+   "a": "Replace wymuszają zmiany atrybutów, których nie da się zmienić w miejscu. Przy bazach i magazynach zatrzymaj się i sprawdź, co zmieniłeś.",
+   "bridge": "d-dep-b"
+  },
+  {
+   "id": "d-dep-2",
+   "type": "why",
+   "skill": "deploy",
+   "level": 1,
+   "q": "Dlaczego obraz taguje się skrótem commita zamiast „latest”?",
+   "opts": [
+    {
+     "t": "Wiadomo, jaki kod działa, i łatwo cofnąć",
+     "ok": true
+    },
+    {
+     "t": "Bo tag latest jest płatny w rejestrze",
+     "why": "Tagi nie są płatne. Problem w tym, że latest co chwilę wskazuje inny obraz."
+    },
+    {
+     "t": "Bo Docker nie pozwala wdrażać latest",
+     "why": "Pozwala. Właśnie dlatego łatwo wdrożyć nie to, co myślisz."
+    }
+   ],
+   "a": "„latest” zmienia znaczenie przy każdym buildzie. Tag z commitem mówi dokładnie, co działa, a rollback to wdrożenie poprzedniego tagu."
+  },
+  {
+   "id": "d-dep-3",
+   "type": "vs",
+   "skill": "deploy",
+   "level": 2,
+   "q": "Nowa wersja zmienia sposób odpowiadania bota. Jak ją wdrożyć?",
+   "opts": [
+    {
+     "t": "Od razu dla wszystkich, poprzednią usunąć",
+     "why": "Jeśli coś pójdzie źle, odczują to wszyscy, a powrót jest trudny."
+    },
+    {
+     "t": "Canary: najpierw mała część ruchu",
+     "ok": true
+    }
+   ],
+   "a": "Canary albo blue-green: nowa wersja dostaje 5% ruchu, patrzysz na błędy i metryki, potem zwiększasz. Stara wersja czeka na szybki powrót."
+  }
+ ]
+}
