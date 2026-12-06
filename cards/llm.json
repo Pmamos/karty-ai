@@ -496,6 +496,28 @@
    "a": "Nie buduj logiki na tym, że odpowiedź będzie słowo w słowo ta sama. Sprawdzaj strukturę i sens (np. czy JSON ma wymagane pola), a nie dokładny tekst."
   },
   {
+   "id": "llm-temp-4",
+   "type": "guess",
+   "skill": "temp",
+   "level": 3,
+   "q": "W najnowszym API Claude wysyłasz temperature=0 i dostajesz błąd. Dlaczego?",
+   "opts": [
+    {
+     "t": "Najnowsze modele nie przyjmują parametrów losowania",
+     "ok": true
+    },
+    {
+     "t": "Temperatura musi być zawsze większa od zera",
+     "why": "Zero było dozwolone od zawsze. Tu cały parametr przestał być przyjmowany."
+    },
+    {
+     "t": "Klucz API nie ma uprawnień do tego parametru",
+     "why": "Uprawnienia klucza nie dotyczą pojedynczych parametrów. API po prostu nie przyjmuje już tego pola."
+    }
+   ],
+   "a": "W nowych modelach Claude zamiast temperatury ustawiasz np. effort (ile model ma się namyślać). U innych dostawców temperature nadal działa. Sprawdzaj dokumentację swojego modelu."
+  },
+  {
    "id": "llm-hal-b",
    "type": "bridge",
    "skill": "halluc",

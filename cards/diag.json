@@ -281,6 +281,84 @@
     }
    ],
    "a": "Numeruj fragmenty w prompcie i każ modelowi wskazywać [1], [2]. Użytkownik widzi źródło, a Ty łatwo wyłapujesz zmyślenia."
+  },
+  {
+   "id": "diag-11",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Bot podał klientowi saldo konta, choć narzędzie do kont nigdy nie zostało wywołane.",
+   "opts": [
+    {
+     "t": "Zmyślony wynik bez narzędzia",
+     "ok": true
+    },
+    {
+     "t": "Za mało przykładów w prompcie",
+     "why": "Przykłady wpływają na styl, a tu model podał dane, których nie miał."
+    },
+    {
+     "t": "Ucięta historia rozmowy",
+     "why": "Nic nie zniknęło z rozmowy. Wyniku narzędzia nigdy w niej nie było."
+    },
+    {
+     "t": "Stara wersja dokumentu w bazie",
+     "why": "Dokumenty z bazy nie zawierają bieżącego salda. Ta liczba jest zmyślona."
+    }
+   ],
+   "a": "Sprawdzaj w kodzie, czy wywołanie było, i każ modelowi podawać takie dane tylko z narzędzia."
+  },
+  {
+   "id": "diag-12",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Po drobnej zmianie tonu w prompcie bot przestał zwracać poprawny JSON.",
+   "opts": [
+    {
+     "t": "Zmiana promptu bez testów",
+     "ok": true
+    },
+    {
+     "t": "Data graniczna treningu",
+     "why": "Model się nie zmienił. Zmienił się prompt i nikt nie sprawdził skutków."
+    },
+    {
+     "t": "Za małe okno kontekstu",
+     "why": "Prompt urósł o jedno zdanie. To nie zapchało okna."
+    },
+    {
+     "t": "Brak wyszukiwania po słowach",
+     "why": "Tu nie ma wyszukiwania. Problem jest w formacie odpowiedzi po zmianie promptu."
+    }
+   ],
+   "a": "Prompt to kod: po każdej zmianie zestaw testów, który sprawdza też format. A format najlepiej wymusić schematem."
+  },
+  {
+   "id": "diag-13",
+   "type": "case",
+   "skill": "model",
+   "level": 3,
+   "q": "Agent zrobił 200 kroków przy prostym pytaniu i rachunek skoczył.",
+   "opts": [
+    {
+     "t": "Brak limitu kroków w pętli",
+     "ok": true
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "Niski limit ucina pojedyncze odpowiedzi, a nie wydłuża pętli."
+    },
+    {
+     "t": "Stara wersja dokumentu w bazie",
+     "why": "Stary dokument nie wyjaśnia setek kroków. Pętla nie ma bezpiecznika."
+    },
+    {
+     "t": "Za mało przykładów w prompcie",
+     "why": "Przykłady mogą pomóc, ale podstawowy brak to bezpiecznik w kodzie."
+    }
+   ],
+   "a": "Każda pętla agenta ma limit kroków i kosztu. Potem w logach szukasz, czemu się kręcił, np. niejasny wynik narzędzia albo błąd bez opisu."
   }
  ]
 }
