@@ -1,0 +1,661 @@
+{
+ "id": "evals",
+ "title": "Ewaluacja: czy po zmianie jest lepiej?",
+ "short": "Ewaluacja",
+ "why": "bez testów każda zmiana promptu, modelu czy RAG to zgadywanie",
+ "goal": "zbudujesz zestaw testów, wybierzesz sposób oceniania i odróżnisz prawdziwą poprawę od szumu.",
+ "skills": [
+  {
+   "id": "why",
+   "text": "Wiesz, po co testy dla AI i kiedy zacząć je budować"
+  },
+  {
+   "id": "set",
+   "text": "Budujesz zestaw z prawdziwych, różnych i trudnych przypadków, z częścią odłożoną"
+  },
+  {
+   "id": "grade",
+   "text": "Dobierasz ocenę: kod, model-sędzia z rubryką albo człowiek"
+  },
+  {
+   "id": "judge",
+   "text": "Znasz skrzywienia sędziego i umiesz je sprawdzić"
+  },
+  {
+   "id": "noise",
+   "text": "Odróżniasz prawdziwą poprawę od szumu"
+  },
+  {
+   "id": "metrics",
+   "text": "Patrzysz na kategorie, błędy krytyczne, koszt i czas, a nie tylko na średnią"
+  },
+  {
+   "id": "prod",
+   "text": "Wiesz, co monitorować po wdrożeniu i jak wdrażać zmiany stopniowo"
+  }
+ ],
+ "cards": [
+  {
+   "id": "ev-intro",
+   "type": "intro",
+   "skill": "why",
+   "level": 1,
+   "t": "Ewaluacja odpowiada na pytanie: „czy po zmianie jest lepiej?”. Bez niej każda zmiana promptu, modelu czy RAG to zgadywanie. Tu: jak robić testy dla AI."
+  },
+  {
+   "id": "ev-why-b",
+   "type": "bridge",
+   "skill": "why",
+   "level": 1,
+   "t": "**Eval** to stały zestaw przypadków, oczekiwany wynik i sposób oceny. Puszczasz go po każdej zmianie i porównujesz liczby zamiast wrażeń.",
+   "fig": [
+    "przypadki",
+    "Twój system",
+    "wyniki",
+    "ocena",
+    "liczba"
+   ]
+  },
+  {
+   "id": "ev-why-1",
+   "type": "case",
+   "skill": "why",
+   "level": 1,
+   "q": "Nowy model ma lepsze wyniki w rankingach. Zespół chce od razu podmienić go w produkcji. Co najpierw?",
+   "opts": [
+    {
+     "t": "Puścić nasz zestaw testów na nowym modelu",
+     "ok": true
+    },
+    {
+     "t": "Podmienić i obserwować skargi klientów",
+     "why": "Klienci zostaną testerami, a części błędów nikt nie zgłosi."
+    },
+    {
+     "t": "Przeczytać opinie o nim w internecie",
+     "why": "Rankingi i opinie dotyczą ogólnych zadań. Twój prompt i dane mogą zachować się inaczej."
+    }
+   ],
+   "a": "Ogólne rankingi nie mówią, jak model poradzi sobie z Twoim promptem i danymi. Pokaże to tylko Twój zestaw. Przy zmianie modelu często trzeba też poprawić prompt.",
+   "bridge": "ev-why-b"
+  },
+  {
+   "id": "ev-why-2",
+   "type": "why",
+   "skill": "why",
+   "level": 1,
+   "q": "Dlaczego „sprawdziłem na 5 pytaniach i jest lepiej” to za mało?",
+   "opts": [
+    {
+     "t": "Nie widać, co zepsuło się gdzie indziej",
+     "ok": true
+    },
+    {
+     "t": "Bo pięć zapytań to za mało dla API",
+     "why": "API przyjmie dowolną liczbę. Problem jest w pokryciu przypadków."
+    },
+    {
+     "t": "Bo model zapamięta te pięć pytań",
+     "why": "Model niczego nie zapamiętuje między wywołaniami. Próbka jest po prostu za mała i wybiórcza."
+    }
+   ],
+   "a": "Poprawiasz to, na co patrzysz, a psujesz to, czego nie widzisz. Zestaw musi pokrywać wszystkie typy spraw, także te, które dziś działają."
+  },
+  {
+   "id": "ev-why-3",
+   "type": "vs",
+   "skill": "why",
+   "level": 1,
+   "q": "Kiedy zbudować pierwszy zestaw testów?",
+   "opts": [
+    {
+     "t": "Gdy aplikacja jest gotowa do wdrożenia",
+     "why": "Wtedy brakuje punktu odniesienia dla wcześniejszych decyzji: promptu, modelu, cięcia dokumentów."
+    },
+    {
+     "t": "Na początku, choćby 20 przykładów",
+     "ok": true
+    }
+   ],
+   "a": "Mały zestaw od początku pozwala porównać każdą decyzję. Rośnie razem z aplikacją, zwłaszcza o przypadki, które się kiedyś zepsuły."
+  },
+  {
+   "id": "ev-set-b",
+   "type": "bridge",
+   "skill": "set",
+   "level": 1,
+   "t": "Dobry zestaw to przypadki **prawdziwe** (z logów, od użytkowników), **różne** (każdy typ sprawy) i **trudne**, a nie tylko te, które łatwo przechodzą."
+  },
+  {
+   "id": "ev-set-1",
+   "type": "case",
+   "skill": "set",
+   "level": 2,
+   "q": "Zestaw testów bota ma 50 pytań, wszystkie wymyślone przez zespół. Wynik 96%, a klienci narzekają. Dlaczego?",
+   "opts": [
+    {
+     "t": "Pytania nie przypominają prawdziwych pytań klientów",
+     "ok": true
+    },
+    {
+     "t": "Zestaw jest za duży i model się w nim gubi",
+     "why": "Model nie widzi zestawu naraz. Każde pytanie to osobne wywołanie."
+    },
+    {
+     "t": "96% to wynik zbyt wysoki, żeby był prawdziwy",
+     "why": "Wysoki wynik bywa prawdziwy. Tu mierzysz po prostu coś innego niż rzeczywistość."
+    }
+   ],
+   "a": "Klienci piszą krótko, z błędami i mieszają tematy. Bierz przykłady z logów produkcji (bez danych osobowych), a nie tylko wymyślone.",
+   "bridge": "ev-set-b"
+  },
+  {
+   "id": "ev-set-1b",
+   "type": "case",
+   "skill": "set",
+   "level": 2,
+   "q": "Zestaw testów bota HR zrobiono z przykładowych pytań z dokumentacji. Wynik 98%, a pracownicy często dostają złe odpowiedzi. Dlaczego?",
+   "opts": [
+    {
+     "t": "Pytania z dokumentacji są łatwiejsze niż prawdziwe",
+     "ok": true
+    },
+    {
+     "t": "Bot zapamiętał pytania z dokumentacji",
+     "why": "Bot niczego nie zapamiętuje. Po prostu testy sprawdzały tylko łatwe, „podręcznikowe” przypadki."
+    },
+    {
+     "t": "Pracownicy celowo zadają podchwytliwe pytania",
+     "why": "Zwykle nie celowo. Prawdziwe pytania są po prostu inne niż te z dokumentacji."
+    }
+   ],
+   "a": "Ta sama zasada co przy wymyślonych pytaniach: zestaw musi przypominać prawdziwy ruch, z jego chaosem i nietypowymi przypadkami.",
+   "twinOf": "ev-set-1"
+  },
+  {
+   "id": "ev-set-2",
+   "type": "guess",
+   "skill": "set",
+   "level": 1,
+   "q": "Co dorzucić do zestawu testów oprócz typowych pytań?",
+   "opts": [
+    {
+     "t": "Trudne przypadki i te, które kiedyś się zepsuły",
+     "ok": true
+    },
+    {
+     "t": "Więcej kopii najczęstszych pytań",
+     "why": "Kopie podbiją wynik, ale nic nowego nie sprawdzą."
+    },
+    {
+     "t": "Pytania z zupełnie innych dziedzin, dla zabawy",
+     "why": "Kilka pytań spoza zakresu się przydaje (czy bot odmówi?), ale „dla zabawy” niczego nie mierzy."
+    }
+   ],
+   "a": "Każdy błąd z produkcji to nowy przypadek testowy. Raz naprawiony problem nie wróci wtedy po cichu."
+  },
+  {
+   "id": "ev-set-3",
+   "type": "why",
+   "skill": "set",
+   "level": 3,
+   "q": "Dlaczego część przykładów odkłada się i nie patrzy na nie przy poprawianiu promptu?",
+   "opts": [
+    {
+     "t": "Żeby wykryć prompt dopasowany tylko do testów",
+     "ok": true
+    },
+    {
+     "t": "Bo API liczy drożej za duże zestawy testów",
+     "why": "Cena zależy od tokenów, nie od podziału zestawu. Chodzi o uczciwość wyniku."
+    },
+    {
+     "t": "Żeby testy wykonywały się szybciej",
+     "why": "Szybkość to skutek uboczny. Chodzi o wykrycie przeuczenia do zestawu."
+    }
+   ],
+   "a": "Długie poprawianie promptu pod te same przykłady sprawia, że działa tylko na nich. Odłożona część mówi, czy poprawa jest prawdziwa."
+  },
+  {
+   "id": "ev-gr-b",
+   "type": "bridge",
+   "skill": "grade",
+   "level": 1,
+   "t": "Trzy sposoby oceny: **kod** (czy JSON ma pola, czy liczba się zgadza), **model-sędzia** (według rubryki) i **człowiek** (najdroższy, najpewniejszy). Zaczynaj od kodu, gdzie się da.",
+   "fig": [
+    "kod",
+    "model-sędzia",
+    "człowiek"
+   ]
+  },
+  {
+   "id": "ev-gr-1",
+   "type": "vs",
+   "skill": "grade",
+   "level": 1,
+   "q": "Testujesz wyciąganie NIP z faktur. Jak oceniać wyniki?",
+   "opts": [
+    {
+     "t": "Model-sędzia ocenia, czy NIP jest poprawny",
+     "why": "Jest jedna dobra odpowiedź. Sędzia dołoży koszt i własne pomyłki."
+    },
+    {
+     "t": "Kod porównuje NIP z oczekiwanym",
+     "ok": true
+    }
+   ],
+   "a": "Gdy wynik da się sprawdzić dokładnie (liczba, pole, kategoria), sprawdza go kod: tanio, szybko i bez pomyłek.",
+   "bridge": "ev-gr-b"
+  },
+  {
+   "id": "ev-gr-1b",
+   "type": "vs",
+   "skill": "grade",
+   "level": 1,
+   "q": "Bot przypisuje maile do jednej z 6 kategorii. Jak oceniać wyniki testów?",
+   "opts": [
+    {
+     "t": "Model-sędzia ocenia, czy kategoria pasuje",
+     "why": "Masz oczekiwaną kategorię dla każdego maila. Sędzia tylko dołoży koszt i pomyłki."
+    },
+    {
+     "t": "Kod porównuje kategorię z oczekiwaną",
+     "ok": true
+    }
+   ],
+   "a": "Ta sama zasada co przy NIP: jedna poprawna odpowiedź = ocena kodem. Sędziego zostaw do cech opisowych.",
+   "twinOf": "ev-gr-1"
+  },
+  {
+   "id": "ev-gr-2",
+   "type": "vs",
+   "skill": "grade",
+   "level": 2,
+   "q": "Testujesz, czy odpowiedzi bota są uprzejme i pomocne. Jak oceniać 500 przykładów?",
+   "opts": [
+    {
+     "t": "Kod szuka słów „dziękuję” i „proszę”",
+     "why": "Uprzejmość to nie lista słów. Kod nie oceni tonu ani pomocności."
+    },
+    {
+     "t": "Sędzia z rubryką, sprawdzony na próbce",
+     "ok": true
+    }
+   ],
+   "a": "Cechy opisowe (ton, pomocność, zgodność ze źródłem) ocenia sędzia według konkretnej rubryki. Co jakiś czas porównujesz jego oceny ze swoimi."
+  },
+  {
+   "id": "ev-gr-3",
+   "type": "guess",
+   "skill": "grade",
+   "level": 2,
+   "q": "Czego potrzebuje model-sędzia, żeby oceniać sensownie?",
+   "opts": [
+    {
+     "t": "Konkretnej rubryki: co jest dobre, a co nie",
+     "ok": true
+    },
+    {
+     "t": "Polecenia „oceń od 1 do 10”",
+     "why": "Bez kryteriów sędzia ocenia na wyczucie i niespójnie. Te same odpowiedzi dostaną różne oceny."
+    },
+    {
+     "t": "Najmocniejszego modelu, niezależnie od zadania",
+     "why": "Mocny model pomaga, ale bez kryteriów i on będzie oceniał niespójnie."
+    }
+   ],
+   "a": "Np. „1 = odpowiedź zgodna ze źródłem, 0 = zawiera fakt spoza źródła”. Wąskie, sprawdzalne kryteria zamiast ogólnej skali."
+  },
+  {
+   "id": "ev-gr-4",
+   "type": "case",
+   "skill": "grade",
+   "level": 2,
+   "q": "Sędzia ocenia odpowiedzi w skali 1–10 i prawie wszystkie dostają 7 lub 8. Co poprawić?",
+   "opts": [
+    {
+     "t": "Ocena tak/nie za konkretne kryteria",
+     "ok": true
+    },
+    {
+     "t": "Skala 1–100, żeby było więcej miejsca",
+     "why": "Większa skala to więcej szumu, nie więcej informacji. Sędzia dalej nie wie, co odróżnia 73 od 78."
+    },
+    {
+     "t": "Mocniejszy model jako sędzia",
+     "why": "Problem jest w skali bez kryteriów, a nie w modelu."
+    }
+   ],
+   "a": "Kilka pytań tak/nie (zgodne ze źródłem? odpowiada na pytanie? ma wymagany format?) daje stabilniejszy wynik niż jedna liczba."
+  },
+  {
+   "id": "ev-jd-1",
+   "type": "case",
+   "skill": "judge",
+   "level": 2,
+   "q": "Sędzia porównuje odpowiedzi A i B. Częściej wygrywa ta pokazana jako pierwsza. Co zrobić?",
+   "opts": [
+    {
+     "t": "Oceniać dwa razy, zamieniając kolejność",
+     "ok": true
+    },
+    {
+     "t": "Zawsze pokazywać lepszą odpowiedź jako drugą",
+     "why": "Nie wiesz z góry, która jest lepsza. Właśnie to sprawdzasz."
+    },
+    {
+     "t": "Zignorować, to pewnie przypadek",
+     "why": "To znane zjawisko: sędziowie-modele faworyzują pozycję. Bez korekty wynik jest skrzywiony."
+    }
+   ],
+   "a": "Sędziowie mają skrzywienia: pozycja, długość, własny styl. Zamiana kolejności i porównanie obu ocen to prosty bezpiecznik."
+  },
+  {
+   "id": "ev-jd-1b",
+   "type": "case",
+   "skill": "judge",
+   "level": 3,
+   "q": "Sędzią jest ten sam model, który generuje odpowiedzi bota. Wyniki są podejrzanie wysokie. Co sprawdzić?",
+   "opts": [
+    {
+     "t": "Zgodność sędziego z oceną człowieka",
+     "ok": true
+    },
+    {
+     "t": "Czy bot nie odpowiada za krótko",
+     "why": "Długość nie wyjaśnia wysokich ocen. Podejrzane jest to, że sędzia ocenia „swój” styl."
+    },
+    {
+     "t": "Czy zestaw testów nie jest za mały",
+     "why": "Mały zestaw daje szum, ale nie systematycznie zawyżone oceny."
+    }
+   ],
+   "a": "Sędzia może faworyzować odpowiedzi w swoim stylu. Porównaj z oceną człowieka na próbce, a w razie potrzeby użyj innego modelu jako sędziego.",
+   "twinOf": "ev-jd-1"
+  },
+  {
+   "id": "ev-jd-2",
+   "type": "why",
+   "skill": "judge",
+   "level": 2,
+   "q": "Dlaczego oceny sędziego co jakiś czas porównuje się z ocenami człowieka?",
+   "opts": [
+    {
+     "t": "Żeby wiedzieć, czy sędziemu można ufać",
+     "ok": true
+    },
+    {
+     "t": "Bo sędzia z czasem się męczy i gorzej ocenia",
+     "why": "Model się nie męczy. Może za to mylić się systematycznie w jedną stronę."
+    },
+    {
+     "t": "Bo API wymaga udziału człowieka w ocenie",
+     "why": "Nie wymaga. To dobra praktyka, nie przepis."
+    }
+   ],
+   "a": "Np. 30 przykładów oceniasz Ty i sędzia. Jeśli rzadko się zgadzacie, popraw rubrykę albo zmień sędziego."
+  },
+  {
+   "id": "ev-jd-3",
+   "type": "guess",
+   "skill": "judge",
+   "level": 3,
+   "q": "Sędzia częściej chwali dłuższe odpowiedzi, nawet gdy krótsze są lepsze. Co to jest?",
+   "opts": [
+    {
+     "t": "Skrzywienie sędziego na korzyść długości",
+     "ok": true
+    },
+    {
+     "t": "Halucynacja sędziego przy dłuższych tekstach",
+     "why": "Sędzia niczego nie zmyśla. Systematycznie woli jeden typ odpowiedzi."
+    },
+    {
+     "t": "Przeuczenie sędziego na zestawie testów",
+     "why": "Sędzia nie był trenowany na Twoim zestawie. To jego wbudowana skłonność."
+    }
+   ],
+   "a": "Rubryka powinna wprost mówić, że długość nie jest zaletą, a zbędne zdania to minus. Porównanie z człowiekiem pokaże, czy pomogło."
+  },
+  {
+   "id": "ev-no-b",
+   "type": "bridge",
+   "skill": "noise",
+   "level": 1,
+   "t": "Odpowiedzi modelu różnią się między uruchomieniami. 82% kontra 84% może być **szumem**. Prawdziwa poprawa powtarza się w kolejnych uruchomieniach i na odłożonych przykładach."
+  },
+  {
+   "id": "ev-no-1",
+   "type": "case",
+   "skill": "noise",
+   "level": 2,
+   "q": "Nowy prompt: 84%, stary: 82%, na 50 przykładach. Zespół ogłasza poprawę. Co sprawdzić?",
+   "opts": [
+    {
+     "t": "Czy różnica się powtarza",
+     "ok": true
+    },
+    {
+     "t": "Czy 84% to dobry wynik w branży",
+     "why": "Porównanie z branżą nie powie, czy Twoja zmiana coś dała."
+    },
+    {
+     "t": "Czy nowy prompt jest dłuższy od starego",
+     "why": "Długość promptu nie przesądza o jakości. Liczy się, czy różnica jest powtarzalna."
+    }
+   ],
+   "a": "Na 50 przykładach 2 punkty procentowe to jeden przypadek. Puść oba prompty kilka razy i zobacz, które przykłady się zmieniły.",
+   "bridge": "ev-no-b"
+  },
+  {
+   "id": "ev-no-1b",
+   "type": "case",
+   "skill": "noise",
+   "level": 2,
+   "q": "Po zmianie cięcia dokumentów wynik RAG spadł z 78% do 75% na 30 pytaniach. Kolega chce cofnąć zmianę. Co najpierw?",
+   "opts": [
+    {
+     "t": "Powtórzyć test i sprawdzić spadek",
+     "ok": true
+    },
+    {
+     "t": "Cofnąć od razu, każdy spadek jest zły",
+     "why": "Na 30 pytaniach 3 punkty procentowe to jedno pytanie. To może być szum."
+    },
+    {
+     "t": "Zignorować, bo 3 punkty to nic",
+     "why": "Może nic, a może coś. Bez powtórzenia nie wiesz."
+    }
+   ],
+   "a": "Ta sama zasada co przy promptach: mała różnica na małym zestawie wymaga powtórzenia i przejrzenia zmienionych przypadków.",
+   "twinOf": "ev-no-1"
+  },
+  {
+   "id": "ev-no-2",
+   "type": "why",
+   "skill": "noise",
+   "level": 2,
+   "q": "Dlaczego warto patrzeć, które przykłady się zmieniły, a nie tylko na wynik ogólny?",
+   "opts": [
+    {
+     "t": "Ten sam wynik ukrywa naprawy i błędy",
+     "ok": true
+    },
+    {
+     "t": "Bo średnia wyników testów zawsze kłamie",
+     "why": "Średnia jest poprawna, ale ukrywa szczegóły."
+    },
+    {
+     "t": "Bo tak szybciej liczy się wynik",
+     "why": "Szybkość nie ma znaczenia. Chodzi o to, co się zepsuło."
+    }
+   ],
+   "a": "84% = 84% może znaczyć: 5 przypadków naprawionych, 5 innych zepsutych. Czytaj różnice przypadek po przypadku."
+  },
+  {
+   "id": "ev-no-3",
+   "type": "vs",
+   "skill": "noise",
+   "level": 2,
+   "q": "Masz 2000 przykładów, a pełne uruchomienie sporo kosztuje. Jak testować codzienne zmiany?",
+   "opts": [
+    {
+     "t": "Za każdym razem cały zestaw, wszystkie 2000",
+     "why": "Działa, ale wolno i drogo przy każdej drobnej zmianie."
+    },
+    {
+     "t": "Stała próbka na co dzień, całość przed wdrożeniem",
+     "ok": true
+    }
+   ],
+   "a": "Próbka łapie oczywiste wpadki, pełny zestaw daje pewność przed wdrożeniem. Próbka ma być stała, żeby wyniki dało się porównywać."
+  },
+  {
+   "id": "ev-me-1",
+   "type": "guess",
+   "skill": "metrics",
+   "level": 2,
+   "q": "Wynik ogólny wzrósł z 80% do 85%. Na co jeszcze spojrzeć przed wdrożeniem?",
+   "opts": [
+    {
+     "t": "Na wyniki w każdej kategorii osobno",
+     "ok": true
+    },
+    {
+     "t": "Tylko na wynik ogólny, reszta to szczegóły",
+     "why": "Ogólny wzrost może ukrywać spadek w ważnej kategorii, np. reklamacjach."
+    },
+    {
+     "t": "Na liczbę tokenów w promptach testowych",
+     "why": "Tokeny mówią o koszcie, ale nie o tym, czy któraś kategoria się posypała."
+    }
+   ],
+   "a": "Np. ogólnie +5, ale sprawy kadrowe −15. Podział na kategorie pokazuje, co poprawa naprawdę znaczy."
+  },
+  {
+   "id": "ev-me-2",
+   "type": "vs",
+   "skill": "metrics",
+   "level": 1,
+   "q": "Dwie wersje bota mają tę samą jakość w testach. Którą wybrać?",
+   "opts": [
+    {
+     "t": "Tę, która lepiej wypadła na demo",
+     "why": "Demo to nie pomiar. Przy tej samej jakości liczą się koszt i czas odpowiedzi."
+    },
+    {
+     "t": "Tańszą i szybszą",
+     "ok": true
+    }
+   ],
+   "a": "Mierz razem: jakość, koszt na zadanie i czas odpowiedzi. Decyzja to kompromis między nimi, a nie sama jakość."
+  },
+  {
+   "id": "ev-me-3",
+   "type": "case",
+   "skill": "metrics",
+   "level": 3,
+   "q": "Bot ma 95% dobrych odpowiedzi, ale w 1% przypadków podaje błędną kwotę zwrotu pieniędzy. Co z tym zrobić?",
+   "opts": [
+    {
+     "t": "Osobna miara dla błędów krytycznych",
+     "ok": true
+    },
+    {
+     "t": "Nic, 95% to świetny wynik",
+     "why": "Średnia ukrywa błędy, które kosztują najwięcej. Pieniądze i bezpieczeństwo liczy się osobno."
+    },
+    {
+     "t": "Usunąć te przypadki z zestawu testów",
+     "why": "Wynik będzie ładniejszy, a problem dalej istnieje, tylko niewidoczny."
+    }
+   ],
+   "a": "Nie wszystkie błędy są równe. Krytyczne (pieniądze, bezpieczeństwo, dane osobowe) mają osobny próg, np. zero na zestawie testowym."
+  },
+  {
+   "id": "ev-me-3b",
+   "type": "case",
+   "skill": "metrics",
+   "level": 3,
+   "q": "Asystent BHP ma 97% dobrych odpowiedzi, ale czasem pomija ostrzeżenie o odłączeniu zasilania. Jak to mierzyć?",
+   "opts": [
+    {
+     "t": "Osobny test: czy ostrzeżenie zawsze jest",
+     "ok": true
+    },
+    {
+     "t": "Wystarczy wynik ogólny, 97% to dużo",
+     "why": "Pominięte ostrzeżenie może skończyć się wypadkiem. Taki błąd nie może ginąć w średniej."
+    },
+    {
+     "t": "Usunąć te pytania z zestawu testów",
+     "why": "Problem zniknie z wyników, ale nie z rzeczywistości."
+    }
+   ],
+   "a": "Ta sama zasada co przy kwotach zwrotu: błędy krytyczne mierzysz osobno i z twardym progiem.",
+   "twinOf": "ev-me-3"
+  },
+  {
+   "id": "ev-pd-1",
+   "type": "case",
+   "skill": "prod",
+   "level": 1,
+   "q": "Bot działa na produkcji od miesiąca. Skąd brać nowe przypadki do testów?",
+   "opts": [
+    {
+     "t": "Z rozmów, które poszły źle",
+     "ok": true
+    },
+    {
+     "t": "Wymyślić nowe pytania na spotkaniu zespołu",
+     "why": "Wymyślone pytania przypominają to, co już znasz. Produkcja pokazuje to, czego się nie spodziewałeś."
+    },
+    {
+     "t": "Kupić gotowy zestaw testów z internetu",
+     "why": "Ogólne zestawy nie znają Twoich klientów ani Twoich danych."
+    }
+   ],
+   "a": "Zbieraj sygnały: niskie oceny, ponowione pytania, przekazania do człowieka. Te rozmowy (zanonimizowane) to najlepsze nowe testy."
+  },
+  {
+   "id": "ev-pd-2",
+   "type": "why",
+   "skill": "prod",
+   "level": 2,
+   "q": "Dlaczego oprócz testów przed wdrożeniem potrzebny jest monitoring na produkcji?",
+   "opts": [
+    {
+     "t": "Użytkownicy pytają o rzeczy spoza testów",
+     "ok": true
+    },
+    {
+     "t": "Bo testy przed wdrożeniem zwykle kłamią",
+     "why": "Testy mówią prawdę o tym, co sprawdzają. Nie sprawdzają jednak wszystkiego."
+    },
+    {
+     "t": "Bo model sam zmienia się co tydzień",
+     "why": "Konkretna wersja modelu się nie zmienia. Zmieniają się pytania, dane i dokumenty."
+    }
+   ],
+   "a": "Monitoruj: odsetek odmów i „nie wiem”, oceny użytkowników, koszt, czas odpowiedzi, przekazania do człowieka. Nagła zmiana to sygnał do sprawdzenia."
+  },
+  {
+   "id": "ev-pd-3",
+   "type": "vs",
+   "skill": "prod",
+   "level": 2,
+   "q": "Chcesz sprawdzić nowy prompt na prawdziwych użytkownikach. Jak?",
+   "opts": [
+    {
+     "t": "Od razu dla wszystkich użytkowników",
+     "why": "Jeśli coś pójdzie źle, dotknie wszystkich naraz. Trudno też porównać ze starą wersją."
+    },
+    {
+     "t": "Najpierw dla 5% ruchu, z porównaniem",
+     "ok": true
+    }
+   ],
+   "a": "Stopniowo: mała część ruchu, porównanie miar ze starą wersją, potem rozszerzenie. Ale najpierw zestaw testów offline."
+  }
+ ]
+}

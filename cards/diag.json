@@ -411,6 +411,32 @@
     }
    ],
    "a": "Czyść stare wyniki narzędzi, streszczaj historię i trzymaj notatkę z postępem."
+  },
+  {
+   "id": "diag-16",
+   "type": "case",
+   "skill": "model",
+   "level": 3,
+   "q": "Po zmianie modelu wynik ogólny testów wzrósł, ale sprawy kadrowe działają gorzej i nikt tego nie zauważył.",
+   "opts": [
+    {
+     "t": "Patrzenie tylko na wynik ogólny",
+     "ok": true
+    },
+    {
+     "t": "Data graniczna treningu nowego modelu",
+     "why": "Nowy model wie zwykle więcej, a nie mniej. Spadek w jednej kategorii zginął w średniej."
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "Ucięte odpowiedzi byłyby widać we wszystkich kategoriach. Tu problem jest w sposobie patrzenia na wyniki."
+    },
+    {
+     "t": "Brak wyszukiwania po słowach",
+     "why": "Wyszukiwanie się nie zmieniło. Zmienił się model, a spadek ukryła średnia."
+    }
+   ],
+   "a": "Wyniki zawsze rozbijaj na kategorie. Ogólny wzrost może ukrywać spadek tam, gdzie boli najbardziej."
   }
  ]
 }
