@@ -32,6 +32,9 @@
   "diag",
   "http",
   "sql",
-  "docker"
+  "docker",
+  "git",
+  "data",
+  "eng"
  ]
 }

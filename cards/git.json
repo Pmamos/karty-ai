@@ -1,0 +1,537 @@
+{
+ "id": "git",
+ "group": "it",
+ "title": "Git, terminal i backend",
+ "short": "Git i backend",
+ "why": "codzienność pracy w zespole i miejsce, gdzie kod z AI spotyka bazę",
+ "goal": "bezpiecznie cofniesz zmianę, rozwiążesz konflikt i wyłapiesz typowe błędy backendu: N+1, cache, zadania w tle.",
+ "skills": [
+  {
+   "id": "commit",
+   "text": "Robisz małe, czytelne commity i PR-y"
+  },
+  {
+   "id": "merge",
+   "text": "Wiesz, kiedy merge, a kiedy rebase, i rozwiązujesz konflikt"
+  },
+  {
+   "id": "undo",
+   "text": "Cofasz zmiany bezpiecznie: revert, reflog, stash"
+  },
+  {
+   "id": "hygiene",
+   "text": "Pilnujesz sekretów poza repozytorium; hooki i CI"
+  },
+  {
+   "id": "shell",
+   "text": "Czytasz logi w terminalu i rozumiesz uprawnienia plików"
+  },
+  {
+   "id": "orm",
+   "text": "Unikasz N+1 w ORM, używasz sesji na żądanie i czytasz migracje"
+  },
+  {
+   "id": "cache",
+   "text": "Stosujesz cache-aside z unieważnianiem i idempotentne zadania w tle"
+  }
+ ],
+ "cards": [
+  {
+   "id": "g-intro",
+   "type": "intro",
+   "skill": "commit",
+   "level": 1,
+   "t": "Git i terminal to codzienność w zespole, a backend to miejsce, gdzie Twój kod z AI spotyka bazę. Tu: bezpieczna praca z historią i typowe pułapki backendu."
+  },
+  {
+   "id": "g-com-b",
+   "type": "bridge",
+   "skill": "commit",
+   "level": 1,
+   "t": "Dobry **commit** to jedna logiczna zmiana z opisem „co i dlaczego”. Dobry **PR** jest mały, ma kontekst i da się go przejrzeć w kilkanaście minut."
+  },
+  {
+   "id": "g-com-1",
+   "type": "vs",
+   "skill": "commit",
+   "level": 1,
+   "q": "Skończyłeś zadanie: poprawka błędu, refaktoryzacja i aktualizacja bibliotek. Jak to zapisać?",
+   "opts": [
+    {
+     "t": "Jeden commit „poprawki” ze wszystkim",
+     "why": "Recenzent nie odróżni zmiany zachowania od kosmetyki, a cofnięcie jednej rzeczy cofnie wszystkie."
+    },
+    {
+     "t": "Trzy commity, każdy z jedną zmianą",
+     "ok": true
+    }
+   ],
+   "a": "Osobne commity łatwiej przejrzeć, cofnąć i znaleźć w historii (np. git bisect).",
+   "bridge": "g-com-b"
+  },
+  {
+   "id": "g-com-2",
+   "type": "guess",
+   "skill": "commit",
+   "level": 1,
+   "q": "Twój PR ma 2000 zmienionych linii. Co najpewniej stanie się przy review?",
+   "opts": [
+    {
+     "t": "Recenzja będzie pobieżna i coś przeoczy",
+     "ok": true
+    },
+    {
+     "t": "Recenzent przejrzy wszystko dokładniej",
+     "why": "Przy ogromnym PR uwaga spada. Dokładnie przegląda się małe zmiany."
+    },
+    {
+     "t": "PR zostanie automatycznie odrzucony",
+     "why": "Narzędzia zwykle tego nie robią. Problemem jest jakość przeglądu."
+    }
+   ],
+   "a": "Małe PR-y (do kilkuset linii) dostają lepsze uwagi i szybciej wchodzą. Duże zmiany dziel na etapy."
+  },
+  {
+   "id": "g-mer-b",
+   "type": "bridge",
+   "skill": "merge",
+   "level": 1,
+   "t": "Aktualizujesz gałąź o zmiany z main. **Merge** dodaje commit scalający i zachowuje historię. **Rebase** przepisuje Twoje commity na koniec main: nowe hashe, prosta historia."
+  },
+  {
+   "id": "g-mer-1",
+   "type": "why",
+   "skill": "merge",
+   "level": 2,
+   "q": "Dlaczego nie robi się rebase na wspólnej gałęzi, którą już wypchnięto i na której pracują inni?",
+   "opts": [
+    {
+     "t": "Zmienia hashe, a inni mają stare kopie",
+     "ok": true
+    },
+    {
+     "t": "Bo rebase usuwa commity innych osób",
+     "why": "Nie usuwa, ale przepisuje historię. Inni mają stare wersje commitów i robi się bałagan."
+    },
+    {
+     "t": "Bo rebase nie działa na zdalnych gałęziach",
+     "why": "Działa lokalnie i da się to wypchnąć z --force. Właśnie to jest groźne."
+    }
+   ],
+   "a": "Zasada: rebase na swojej, prywatnej gałęzi tak; na wspólnej (main, gałąź zespołu) nie. Tam używaj merge.",
+   "bridge": "g-mer-b"
+  },
+  {
+   "id": "g-mer-2",
+   "type": "case",
+   "skill": "merge",
+   "level": 1,
+   "q": "Podczas merge Git zgłasza konflikt w pliku config.py. Co to znaczy?",
+   "opts": [
+    {
+     "t": "Obie gałęzie zmieniły te same linie",
+     "ok": true
+    },
+    {
+     "t": "Plik został uszkodzony na dysku",
+     "why": "Plik jest cały. Git nie wie tylko, którą wersję zmienionych linii wybrać."
+    },
+    {
+     "t": "Ktoś usunął gałąź main",
+     "why": "Gałąź jest. Konflikt dotyczy treści pliku, a nie gałęzi."
+    }
+   ],
+   "a": "Git oznacza miejsce znacznikami <<<<<<< ======= >>>>>>>. Wybierasz wersję albo łączysz obie, usuwasz znaczniki, testujesz i robisz commit."
+  },
+  {
+   "id": "g-und-b",
+   "type": "bridge",
+   "skill": "undo",
+   "level": 1,
+   "t": "Cofanie: **restore** odrzuca niezapisane zmiany w pliku, **reset** przesuwa gałąź wstecz (przepisuje historię), **revert** dodaje commit odwracający zmianę (historia zostaje)."
+  },
+  {
+   "id": "g-und-1",
+   "type": "case",
+   "skill": "undo",
+   "level": 1,
+   "q": "Commit z błędem jest już wypchnięty na wspólny main. Jak go bezpiecznie cofnąć?",
+   "opts": [
+    {
+     "t": "git revert tego commita i zwykły push",
+     "ok": true
+    },
+    {
+     "t": "git reset --hard i push z --force",
+     "why": "Przepisze wspólną historię. Inni mają ten commit i ich praca rozjedzie się z main."
+    },
+    {
+     "t": "Usunąć zmiany ręcznie, bez opisu",
+     "why": "Zmiana bez opisu w historii utrudni wszystkim zrozumienie, co się stało."
+    }
+   ],
+   "a": "revert dodaje nowy commit, który odwraca zmiany. Historia zostaje nietknięta, więc nikomu nic się nie psuje.",
+   "bridge": "g-und-b"
+  },
+  {
+   "id": "g-und-1b",
+   "type": "case",
+   "skill": "undo",
+   "level": 2,
+   "q": "Wdrożona zmiana zepsuła raporty. Jest na main od wczoraj, a po niej są już commity innych osób. Jak ją cofnąć?",
+   "opts": [
+    {
+     "t": "git revert tego jednego commita",
+     "ok": true
+    },
+    {
+     "t": "git reset do stanu sprzed zmiany i force push",
+     "why": "Wyrzucisz też późniejsze commity innych osób i rozjedziesz ich kopie."
+    },
+    {
+     "t": "Ręcznie przepisać kod sprzed zmiany",
+     "why": "Da się, ale łatwo o błąd. revert zrobi to dokładnie i zostawi ślad w historii."
+    }
+   ],
+   "a": "Ta sama zasada: na wspólnej gałęzi cofasz przez revert. Późniejsze commity zostają, znika tylko efekt jednej zmiany.",
+   "twinOf": "g-und-1"
+  },
+  {
+   "id": "g-und-2",
+   "type": "guess",
+   "skill": "undo",
+   "level": 2,
+   "q": "Zrobiłeś git reset --hard i „zgubiłeś” 3 commity. Czym je odzyskasz?",
+   "opts": [
+    {
+     "t": "git reflog",
+     "ok": true
+    },
+    {
+     "t": "git stash pop",
+     "why": "stash dotyczy odłożonych niezapisanych zmian, nie commitów zgubionych przez reset."
+    },
+    {
+     "t": "Nie da się ich odzyskać",
+     "why": "Da się: commity dalej istnieją, a reflog zna ich hashe (przez pewien czas)."
+    }
+   ],
+   "a": "reflog to dziennik, gdzie był HEAD po każdej operacji. Znajdujesz hash i tworzysz na nim gałąź albo robisz na niego reset."
+  },
+  {
+   "id": "g-und-3",
+   "type": "vs",
+   "skill": "undo",
+   "level": 1,
+   "q": "W połowie pracy musisz szybko poprawić pilny błąd na innej gałęzi. Swoich zmian nie chcesz jeszcze commitować.",
+   "opts": [
+    {
+     "t": "git reset --hard, a potem zacząć od nowa",
+     "why": "Stracisz niezapisaną pracę bezpowrotnie."
+    },
+    {
+     "t": "git stash, poprawka, potem git stash pop",
+     "ok": true
+    }
+   ],
+   "a": "stash odkłada niezacommitowane zmiany na bok. Po powrocie przywracasz je jednym poleceniem."
+  },
+  {
+   "id": "g-hyg-1",
+   "type": "case",
+   "skill": "hygiene",
+   "level": 1,
+   "q": "Plik .env z kluczem API trafił do repozytorium 3 commity temu. Dodajesz go teraz do .gitignore. Czy to wystarczy?",
+   "opts": [
+    {
+     "t": "Nie, klucz trzeba unieważnić",
+     "ok": true
+    },
+    {
+     "t": "Tak, .gitignore usuwa plik z historii",
+     "why": ".gitignore tylko przestaje śledzić nowe zmiany. Stare commity dalej zawierają klucz."
+    },
+    {
+     "t": "Tak, jeśli repozytorium jest prywatne",
+     "why": "Klucz w historii to wciąż wyciek: dostęp do repo ma wiele osób i narzędzi."
+    }
+   ],
+   "a": "Najpierw unieważnij klucz i wygeneruj nowy. Potem .gitignore i ewentualnie czyszczenie historii. Na przyszłość: skaner sekretów w pre-commit i CI."
+  },
+  {
+   "id": "g-hyg-1b",
+   "type": "case",
+   "skill": "hygiene",
+   "level": 1,
+   "q": "Hasło do bazy w pliku config.py trafiło do publicznego repozytorium. Usunąłeś je w kolejnym commicie. Co jeszcze?",
+   "opts": [
+    {
+     "t": "Zmienić hasło do bazy",
+     "ok": true
+    },
+    {
+     "t": "Nic, kolejny commit je usunął",
+     "why": "Hasło dalej jest w historii, a boty skanują publiczne repozytoria w kilka minut."
+    },
+    {
+     "t": "Zmienić nazwę pliku config.py",
+     "why": "Nazwa pliku nic nie zmienia. Hasło wyciekło i trzeba je zmienić."
+    }
+   ],
+   "a": "Ta sama zasada co z kluczem API: wyciekły sekret unieważniasz od razu. Hasła trzymaj w zmiennych środowiskowych.",
+   "twinOf": "g-hyg-1"
+  },
+  {
+   "id": "g-hyg-2",
+   "type": "why",
+   "skill": "hygiene",
+   "level": 2,
+   "q": "Dlaczego sprawdzenia z hooka pre-commit powtarza się w CI?",
+   "opts": [
+    {
+     "t": "Hook jest lokalny i można go pominąć",
+     "ok": true
+    },
+    {
+     "t": "Bo CI działa szybciej niż hook",
+     "why": "Zwykle wolniej. Chodzi o to, że CI sprawdza każdy PR, niezależnie od komputera autora."
+    },
+    {
+     "t": "Bo hooki działają tylko na Linuksie",
+     "why": "Działają na każdym systemie. Problem w tym, że nie każdy je zainstaluje."
+    }
+   ],
+   "a": "Hook to szybka informacja dla autora, CI to bramka dla całego zespołu. Ktoś może nie mieć hooka albo użyć --no-verify."
+  },
+  {
+   "id": "g-sh-1",
+   "type": "guess",
+   "skill": "shell",
+   "level": 2,
+   "q": "Po co w potoku grep ERROR app.log | sort | uniq -c jest sort przed uniq?",
+   "opts": [
+    {
+     "t": "uniq łączy tylko sąsiednie linie",
+     "ok": true
+    },
+    {
+     "t": "sort przyspiesza działanie grep",
+     "why": "grep działa wcześniej i niezależnie. sort układa linie dla uniq."
+    },
+    {
+     "t": "Bez sort uniq zwraca błąd",
+     "why": "Nie zwraca błędu, tylko liczy źle: te same linie rozrzucone po pliku osobno."
+    }
+   ],
+   "a": "sort grupuje identyczne linie obok siebie, a uniq -c je liczy. Często dodaje się jeszcze sort -rn, żeby najczęstsze były na górze."
+  },
+  {
+   "id": "g-sh-2",
+   "type": "case",
+   "skill": "shell",
+   "level": 1,
+   "q": "Skrypt deploy.sh nie chce się uruchomić: „Permission denied”. Co najpewniej trzeba zrobić?",
+   "opts": [
+    {
+     "t": "Nadać prawo wykonania: chmod +x",
+     "ok": true
+    },
+    {
+     "t": "Uruchomić komputer ponownie",
+     "why": "Restart nie zmieni uprawnień pliku."
+    },
+    {
+     "t": "Zmienić rozszerzenie na .exe",
+     "why": "Na Linuksie rozszerzenie nie decyduje o uruchamianiu. Decyduje bit wykonania."
+    }
+   ],
+   "a": "chmod +x deploy.sh nadaje prawo wykonania, albo uruchom bash deploy.sh. Unikaj „chmod 777”: daje dostęp wszystkim."
+  },
+  {
+   "id": "g-orm-b",
+   "type": "bridge",
+   "skill": "orm",
+   "level": 1,
+   "t": "**ORM** (np. SQLAlchemy) zamienia tabele na klasy, a wiersze na obiekty. Wygodny, ale łatwo nim przypadkiem wysłać do bazy setki zapytań."
+  },
+  {
+   "id": "g-orm-1",
+   "type": "case",
+   "skill": "orm",
+   "level": 2,
+   "q": "Pętla po 100 zamówieniach odczytuje zamowienie.klient.nazwa. W logach bazy jest 101 zapytań. Co zrobić?",
+   "opts": [
+    {
+     "t": "Ładowanie zachłanne klientów",
+     "ok": true
+    },
+    {
+     "t": "Dodać indeks na tabeli klientów",
+     "why": "Indeks przyspieszy każde zapytanie, ale dalej będzie ich 101."
+    },
+    {
+     "t": "Przenieść pętlę do osobnego wątku",
+     "why": "Zapytań będzie tyle samo, tylko w innym wątku."
+    }
+   ],
+   "a": "Leniwe ładowanie relacji w pętli to N+1. W SQLAlchemy: selectinload albo joinedload w zapytaniu o listę.",
+   "bridge": "g-orm-b"
+  },
+  {
+   "id": "g-orm-1b",
+   "type": "case",
+   "skill": "orm",
+   "level": 2,
+   "q": "Strona z 50 artykułami pokazuje przy każdym liczbę komentarzy. Ładuje się wolno, w logach 51 zapytań. Co poprawić?",
+   "opts": [
+    {
+     "t": "Policzyć komentarze jednym zapytaniem",
+     "ok": true
+    },
+    {
+     "t": "Cache na całą stronę na 24 godziny",
+     "why": "Liczby będą nieaktualne przez dobę, a problem N+1 zostanie."
+    },
+    {
+     "t": "Pokazywać mniej artykułów na stronie",
+     "why": "Mniej zapytań, ale problem zostaje. Przyczyną jest zapytanie w pętli."
+    }
+   ],
+   "a": "Ten sam N+1: jedno zapytanie z GROUP BY artykul_id zamiast osobnego dla każdego artykułu.",
+   "twinOf": "g-orm-1"
+  },
+  {
+   "id": "g-orm-2",
+   "type": "vs",
+   "skill": "orm",
+   "level": 2,
+   "q": "Jak używać sesji bazy w aplikacji FastAPI?",
+   "opts": [
+    {
+     "t": "Jedna wspólna sesja dla całej aplikacji",
+     "why": "Sesja trzyma stan i nie jest bezpieczna dla wielu wątków naraz. Żądania będą sobie przeszkadzać."
+    },
+    {
+     "t": "Nowa sesja na każde żądanie",
+     "ok": true
+    }
+   ],
+   "a": "Sesja przez dependency z yield: otwierana na początku żądania, zamykana po nim. Każde żądanie ma własną transakcję."
+  },
+  {
+   "id": "g-orm-3",
+   "type": "case",
+   "skill": "orm",
+   "level": 2,
+   "q": "Alembic autogenerate stworzył migrację: zmiana nazwy kolumny wygląda jak „usuń kolumnę, dodaj kolumnę”. Co zrobić?",
+   "opts": [
+    {
+     "t": "Poprawić ręcznie na zmianę nazwy",
+     "ok": true
+    },
+    {
+     "t": "Uruchomić, autogenerate wie lepiej",
+     "why": "Autogenerate nie rozpoznaje zmian nazw. Usunięcie kolumny skasuje dane."
+    },
+    {
+     "t": "Usunąć wszystkie migracje i zacząć od nowa",
+     "why": "Stracisz historię zmian schematu. Wystarczy poprawić jedną migrację."
+    }
+   ],
+   "a": "Wygenerowaną migrację zawsze czytasz jak kod. Autogenerate nie widzi zmian nazw i nie przenosi danych."
+  },
+  {
+   "id": "g-cac-b",
+   "type": "bridge",
+   "skill": "cache",
+   "level": 1,
+   "t": "**Cache-aside**: najpierw szukaj w cache (np. Redis). Nie ma: czytaj z bazy i zapisz w cache z czasem życia (TTL). Przy zmianie w bazie usuń klucz z cache."
+  },
+  {
+   "id": "g-cac-1",
+   "type": "case",
+   "skill": "cache",
+   "level": 1,
+   "q": "Po zmianie ceny produktu w bazie klienci jeszcze godzinę widzą starą cenę. Co jest nie tak?",
+   "opts": [
+    {
+     "t": "Zapis nie usuwa klucza z cache",
+     "ok": true
+    },
+    {
+     "t": "Baza zapisała zmianę z opóźnieniem",
+     "why": "Baza ma nową cenę od razu. Stara wisi w cache aż do końca TTL."
+    },
+    {
+     "t": "Redis jest wolniejszy niż baza",
+     "why": "Redis jest szybki. Problem w tym, że trzyma nieaktualne dane."
+    }
+   ],
+   "a": "Przy zapisie usuwasz (albo aktualizujesz) klucz w cache. TTL to bezpiecznik na wypadek, gdy unieważnienie się nie uda.",
+   "bridge": "g-cac-b"
+  },
+  {
+   "id": "g-cac-1b",
+   "type": "case",
+   "skill": "cache",
+   "level": 2,
+   "q": "Odebrałeś pracownikowi uprawnienia admina, a przez 30 minut dalej może usuwać dane. Uprawnienia są w cache. Co poprawić?",
+   "opts": [
+    {
+     "t": "Unieważniać wpis przy zmianie",
+     "ok": true
+    },
+    {
+     "t": "Wydłużyć czas życia cache",
+     "why": "Nieaktualne uprawnienia wisiałyby jeszcze dłużej."
+    },
+    {
+     "t": "Wyłączyć cache w całej aplikacji",
+     "why": "Zadziała, ale spowolni wszystko. Wystarczy unieważniać konkretny wpis."
+    }
+   ],
+   "a": "Ta sama zasada co z ceną: zapis do bazy unieważnia klucz w cache. Przy uprawnieniach to sprawa bezpieczeństwa, nie tylko wygody.",
+   "twinOf": "g-cac-1"
+  },
+  {
+   "id": "g-cac-2",
+   "type": "why",
+   "skill": "cache",
+   "level": 2,
+   "q": "Dlaczego zadania w kolejce (np. Celery) powinny być idempotentne?",
+   "opts": [
+    {
+     "t": "Po awarii zadanie może wykonać się drugi raz",
+     "ok": true
+    },
+    {
+     "t": "Bo kolejki zawsze wykonują zadanie dwa razy",
+     "why": "Nie zawsze, ale mogą. Gwarancja to zwykle „co najmniej raz”."
+    },
+    {
+     "t": "Bo inaczej zadanie nie trafi do kolejki",
+     "why": "Trafi. Problem pojawia się przy powtórnym wykonaniu."
+    }
+   ],
+   "a": "Np. przed wysłaniem maila sprawdź, czy już poszedł (zapis w bazie). Wtedy powtórka nie wyśle drugiego."
+  },
+  {
+   "id": "g-cac-3",
+   "type": "vs",
+   "skill": "cache",
+   "level": 1,
+   "q": "Wysyłka maila powitalnego wydłuża rejestrację o 3 sekundy. Co z tym zrobić?",
+   "opts": [
+    {
+     "t": "Wysyłać maila w trakcie zapytania",
+     "why": "Użytkownik czeka na coś, czego nie potrzebuje, a awaria poczty psuje rejestrację."
+    },
+    {
+     "t": "Zadanie w tle przez kolejkę",
+     "ok": true
+    }
+   ],
+   "a": "Rejestracja zapisuje konto i odkłada zadanie. Osobny worker wysyła maila, z ponowieniami, jeśli serwer poczty nie odpowie."
+  }
+ ]
+}

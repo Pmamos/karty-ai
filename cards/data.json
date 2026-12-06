@@ -1,0 +1,488 @@
+{
+ "id": "data",
+ "group": "it",
+ "title": "Kolejki i przepływy danych",
+ "short": "Kolejki i dane",
+ "why": "od tego, czy dane dotrą raz i w całości, zależą raporty i AI",
+ "goal": "rozumiesz kolejki, strumienie i przepływy danych oraz wyłapujesz duplikaty, zgubione wiersze i złą kolejność.",
+ "skills": [
+  {
+   "id": "queue",
+   "text": "Odróżniasz kolejkę od logu (Kafki) i wiesz, po co kolejka"
+  },
+  {
+   "id": "kafka",
+   "text": "Rozumiesz partycje, klucze i grupy odbiorców"
+  },
+  {
+   "id": "delivery",
+   "text": "Obsługujesz „co najmniej raz”: idempotentny odbiorca, granice exactly-once"
+  },
+  {
+   "id": "etl",
+   "text": "Odróżniasz OLTP od OLAP, ETL od ELT, batch od strumienia"
+  },
+  {
+   "id": "incr",
+   "text": "Ładujesz przyrostowo i idempotentnie, umiesz przeliczyć historię"
+  },
+  {
+   "id": "lake",
+   "text": "Znasz warstwy medalionowe, Spark, Delta/Iceberg i testy dbt"
+  }
+ ],
+ "cards": [
+  {
+   "id": "dt-intro",
+   "type": "intro",
+   "skill": "queue",
+   "level": 1,
+   "t": "Dane płyną między systemami: kolejkami na bieżąco albo paczkami co noc. Od tego, czy dotrą raz, w całości i we właściwej kolejności, zależą raporty i AI."
+  },
+  {
+   "id": "dt-q-b",
+   "type": "bridge",
+   "skill": "queue",
+   "level": 1,
+   "t": "**Kolejka** (RabbitMQ, SQS): wiadomość bierze jeden odbiorca i po potwierdzeniu znika. **Log** (Kafka): wpisy zostają, a każda grupa odbiorców czyta wszystko od swojego miejsca."
+  },
+  {
+   "id": "dt-q-1",
+   "type": "vs",
+   "skill": "queue",
+   "level": 2,
+   "q": "Trzy systemy (faktury, analityka, powiadomienia) muszą dostać każde zdarzenie „zamówienie opłacone”. Co pasuje lepiej?",
+   "opts": [
+    {
+     "t": "Kolejka, z której bierze jeden odbiorca",
+     "why": "Wiadomość dostałby tylko jeden z trzech systemów. Trzeba by robić trzy kopie."
+    },
+    {
+     "t": "Log (np. Kafka) z trzema grupami odbiorców",
+     "ok": true
+    }
+   ],
+   "a": "W logu każda grupa czyta całość niezależnie, a nowy system może doczytać nawet historię z okresu przechowywania.",
+   "bridge": "dt-q-b"
+  },
+  {
+   "id": "dt-q-2",
+   "type": "guess",
+   "skill": "queue",
+   "level": 1,
+   "q": "Po co w ogóle kolejka między dwoma serwisami?",
+   "opts": [
+    {
+     "t": "Nadawca nie czeka na odbiorcę",
+     "ok": true
+    },
+    {
+     "t": "Żeby dane były zaszyfrowane",
+     "why": "Szyfrowanie to osobna sprawa. Kolejka rozdziela tempo i dostępność obu stron."
+    },
+    {
+     "t": "Żeby wiadomości były krótsze",
+     "why": "Długość się nie zmienia. Zmienia się to, że systemy nie muszą działać jednocześnie."
+    }
+   ],
+   "a": "Kolejka buforuje skoki ruchu, pozwala odbiorcy chwilowo nie działać i rozdziela systemy. Płacisz za to złożonością i opóźnieniem."
+  },
+  {
+   "id": "dt-k-b",
+   "type": "bridge",
+   "skill": "kafka",
+   "level": 1,
+   "t": "Temat w Kafce dzieli się na **partycje**. Kolejność jest zachowana tylko **w obrębie partycji**. Wiadomości z tym samym **kluczem** trafiają do tej samej partycji."
+  },
+  {
+   "id": "dt-k-1",
+   "type": "case",
+   "skill": "kafka",
+   "level": 2,
+   "q": "Zdarzenia „utworzono”, „opłacono”, „wysłano” jednego zamówienia czasem przetwarzają się w złej kolejności. Co zrobić?",
+   "opts": [
+    {
+     "t": "Klucz wiadomości: id zamówienia",
+     "ok": true
+    },
+    {
+     "t": "Jedna partycja dla całego tematu",
+     "why": "Zadziała, ale zabije równoległość: jeden odbiorca dla wszystkiego."
+    },
+    {
+     "t": "Opóźnienie przed przetwarzaniem",
+     "why": "Opóźnienie zmniejsza szansę, ale nie gwarantuje kolejności."
+    }
+   ],
+   "a": "Ten sam klucz to ta sama partycja i zachowana kolejność dla tego zamówienia. Różne zamówienia dalej idą równolegle.",
+   "bridge": "dt-k-b"
+  },
+  {
+   "id": "dt-k-1b",
+   "type": "case",
+   "skill": "kafka",
+   "level": 2,
+   "q": "Zdarzenia „wpłata” i „wypłata” dla jednego konta czasem liczą się w złej kolejności i saldo chwilowo wychodzi ujemne. Co poprawić?",
+   "opts": [
+    {
+     "t": "Klucz wiadomości: numer konta",
+     "ok": true
+    },
+    {
+     "t": "Wszystko na jednej partycji",
+     "why": "Zadziała, ale bez równoległości. Kolejność wystarczy zachować w obrębie konta."
+    },
+    {
+     "t": "Przetwarzać co minutę paczkami",
+     "why": "Paczki nie gwarantują kolejności między partycjami."
+    }
+   ],
+   "a": "Ta sama zasada co z zamówieniami: ten sam klucz to ta sama partycja i zachowana kolejność dla tego konta.",
+   "twinOf": "dt-k-1"
+  },
+  {
+   "id": "dt-k-2",
+   "type": "guess",
+   "skill": "kafka",
+   "level": 2,
+   "q": "Temat ma 6 partycji. W jednej grupie odbiorców uruchamiasz 10 instancji. Ile z nich będzie pracować?",
+   "opts": [
+    {
+     "t": "6",
+     "ok": true
+    },
+    {
+     "t": "10",
+     "why": "Partycja trafia do jednego odbiorcy w grupie. 4 instancje nie dostaną żadnej."
+    },
+    {
+     "t": "1",
+     "why": "Pracuje tyle odbiorców, ile jest partycji, a nie jeden."
+    }
+   ],
+   "a": "Liczba partycji to górny limit równoległości w grupie. Planując skalowanie, planujesz też liczbę partycji."
+  },
+  {
+   "id": "dt-d-b",
+   "type": "bridge",
+   "skill": "delivery",
+   "level": 1,
+   "t": "Typowa gwarancja to **co najmniej raz**: wiadomość może przyjść dwa razy, np. po awarii przed potwierdzeniem. Odbiorca musi być **idempotentny**."
+  },
+  {
+   "id": "dt-d-1",
+   "type": "case",
+   "skill": "delivery",
+   "level": 2,
+   "q": "Odbiorca przetworzył wiadomość „wyślij fakturę”, ale padł przed potwierdzeniem. Po restarcie dostaje ją ponownie. Jak uniknąć drugiej faktury?",
+   "opts": [
+    {
+     "t": "Zapisywać id przetworzonych wiadomości",
+     "ok": true
+    },
+    {
+     "t": "Potwierdzać wiadomość przed przetworzeniem",
+     "why": "Przy awarii w trakcie wiadomość przepadnie i faktury nie będzie wcale."
+    },
+    {
+     "t": "Wyłączyć ponowne dostarczanie",
+     "why": "Stracisz wiadomości przy każdej awarii. Duplikaty trzeba obsłużyć, a nie wyłączyć."
+    }
+   ],
+   "a": "Idempotentny odbiorca: przed wysłaniem sprawdza, czy ta wiadomość (id) już była. Najlepiej w tej samej transakcji co efekt.",
+   "bridge": "dt-d-b"
+  },
+  {
+   "id": "dt-d-1b",
+   "type": "case",
+   "skill": "delivery",
+   "level": 2,
+   "q": "Serwis wysyła SMS po każdym zdarzeniu „wizyta potwierdzona”. Po restarcie część pacjentów dostała SMS dwa razy. Co poprawić?",
+   "opts": [
+    {
+     "t": "Pamiętać id obsłużonych zdarzeń",
+     "ok": true
+    },
+    {
+     "t": "Restartować serwis rzadziej",
+     "why": "Awarie i tak się zdarzą. Duplikaty trzeba obsłużyć w kodzie."
+    },
+    {
+     "t": "Potwierdzać zdarzenie przed wysłaniem SMS",
+     "why": "Wtedy przy awarii SMS nie pójdzie wcale. Lepszy duplikat obsłużony w kodzie."
+    }
+   ],
+   "a": "Ta sama zasada: „co najmniej raz” oznacza możliwe powtórki. Odbiorca sprawdza, czy to zdarzenie już obsłużył.",
+   "twinOf": "dt-d-1"
+  },
+  {
+   "id": "dt-d-2",
+   "type": "why",
+   "skill": "delivery",
+   "level": 3,
+   "q": "Dlaczego „exactly-once” w Kafce nie zwalnia z idempotencji przy mailach czy płatnościach?",
+   "opts": [
+    {
+     "t": "Działa tylko w obrębie Kafki",
+     "ok": true
+    },
+    {
+     "t": "Bo to tylko hasło marketingowe",
+     "why": "To realny mechanizm, ale ma zakres: transakcje Kafki nie obejmują systemów zewnętrznych."
+    },
+    {
+     "t": "Bo działa tylko w chmurze",
+     "why": "Działa wszędzie. Ogranicza go zakres, a nie miejsce uruchomienia."
+    }
+   ],
+   "a": "Transakcje Kafki gwarantują atomowość odczytu, przetworzenia i zapisu w Kafce. Mail czy płatność to świat zewnętrzny: tam dalej potrzebna jest idempotencja."
+  },
+  {
+   "id": "dt-d-3",
+   "type": "vs",
+   "skill": "delivery",
+   "level": 2,
+   "q": "Mały serwis, umiarkowany ruch, zadania i tak żyją w Postgresie. Gdzie trzymać kolejkę zadań?",
+   "opts": [
+    {
+     "t": "Osobny klaster Kafki z kilkoma brokerami",
+     "why": "Dużo utrzymania dla małego ruchu. Kafka błyszczy przy dużych strumieniach."
+    },
+    {
+     "t": "Tabela w Postgresie z SKIP LOCKED",
+     "ok": true
+    }
+   ],
+   "a": "Zaleta: zadanie zapisujesz w tej samej transakcji co zmianę danych. Gdy ruch urośnie, przejdziesz na brokera."
+  },
+  {
+   "id": "dt-e-b",
+   "type": "bridge",
+   "skill": "etl",
+   "level": 1,
+   "t": "**OLTP**: baza aplikacji, dużo małych zapisów. **OLAP**: hurtownia do analiz, wielkie odczyty. **ETL** przekształca dane przed załadowaniem, **ELT** ładuje surowe i przekształca w hurtowni."
+  },
+  {
+   "id": "dt-e-1",
+   "type": "vs",
+   "skill": "etl",
+   "level": 1,
+   "q": "Analityk chce co godzinę liczyć raporty na 3 latach zamówień. Gdzie?",
+   "opts": [
+    {
+     "t": "Bezpośrednio na bazie produkcyjnej aplikacji",
+     "why": "Ciężkie zapytania spowolnią aplikację dla klientów. Baza OLTP nie jest do tego zbudowana."
+    },
+    {
+     "t": "W hurtowni danych, kopiowanej z produkcji",
+     "ok": true
+    }
+   ],
+   "a": "Hurtownia (BigQuery, Snowflake, Fabric) jest zbudowana pod duże odczyty. Produkcja zostaje lekka dla użytkowników.",
+   "bridge": "dt-e-b"
+  },
+  {
+   "id": "dt-e-2",
+   "type": "guess",
+   "skill": "etl",
+   "level": 1,
+   "q": "Kiedy przetwarzanie strumieniowe ma przewagę nad nocną paczką (batch)?",
+   "opts": [
+    {
+     "t": "Gdy wynik potrzebny jest w sekundach",
+     "ok": true
+    },
+    {
+     "t": "Zawsze, bo jest nowocześniejsze",
+     "why": "Strumienie są trudniejsze i droższe. Raport na rano spokojnie policzy batch."
+    },
+    {
+     "t": "Gdy danych jest bardzo mało",
+     "why": "Mało danych to raczej argument za prostym batchem."
+    }
+   ],
+   "a": "Wykrywanie oszustw czy alerty: sekundy. Raport sprzedaży: wystarczy noc. Wybieraj najprostsze, co spełnia wymagania czasu."
+  },
+  {
+   "id": "dt-i-b",
+   "type": "bridge",
+   "skill": "incr",
+   "level": 1,
+   "t": "**Ładowanie przyrostowe**: zamiast kopiować wszystko, bierzesz tylko wiersze zmienione od ostatniego razu, np. updated_at ≥ zapamiętany znacznik (**watermark**)."
+  },
+  {
+   "id": "dt-i-1",
+   "type": "why",
+   "skill": "incr",
+   "level": 2,
+   "q": "Dlaczego warunek to updated_at >= watermark, a nie > watermark?",
+   "opts": [
+    {
+     "t": "Nie zgubić wierszy z tą samą chwilą",
+     "ok": true
+    },
+    {
+     "t": "Bo > nie działa poprawnie na datach",
+     "why": "Działa. Problem w wierszach zapisanych w tej samej chwili, które przyszły po odczycie."
+    },
+    {
+     "t": "Bo >= jest szybsze dla bazy danych",
+     "why": "Szybkość jest taka sama. Chodzi o kompletność danych."
+    }
+   ],
+   "a": "Podwójnie wzięte wiersze graniczne nie szkodzą, jeśli zapis jest idempotentny (upsert). Zgubione wiersze szkodzą zawsze.",
+   "bridge": "dt-i-b"
+  },
+  {
+   "id": "dt-i-2",
+   "type": "case",
+   "skill": "incr",
+   "level": 2,
+   "q": "Zadanie Airflow ładujące zamówienia z dnia zostało ponowione po błędzie sieci. W tabeli są duplikaty. Co poprawić?",
+   "opts": [
+    {
+     "t": "Upsert albo nadpisanie danego dnia",
+     "ok": true
+    },
+    {
+     "t": "Wyłączyć ponowienia w Airflow",
+     "why": "Wtedy po błędzie dzień zostanie niezaładowany. Ponowienia są potrzebne."
+    },
+    {
+     "t": "Usuwać duplikaty raz w tygodniu",
+     "why": "Raporty przez tydzień będą błędne."
+    }
+   ],
+   "a": "Zadanie za dany dzień ma dawać ten sam wynik przy każdym uruchomieniu: MERGE po kluczu albo nadpisanie partycji tego dnia."
+  },
+  {
+   "id": "dt-i-2b",
+   "type": "case",
+   "skill": "incr",
+   "level": 2,
+   "q": "Nocny import cennika uruchomiono ręcznie drugi raz. Produkty mają teraz po dwie ceny. Co poprawić?",
+   "opts": [
+    {
+     "t": "Upsert po kodzie produktu",
+     "ok": true
+    },
+    {
+     "t": "Zakazać ręcznego uruchamiania",
+     "why": "Ponowne uruchomienia są potrzebne (awarie, poprawki). Import ma je znosić."
+    },
+    {
+     "t": "Czyścić tabelę ręcznie po imporcie",
+     "why": "To łatka, o której łatwo zapomnieć. Import ma być idempotentny sam z siebie."
+    }
+   ],
+   "a": "Ta sama zasada co w Airflow: ponowne uruchomienie ma dawać ten sam wynik. Upsert po kluczu zamiast zwykłego INSERT.",
+   "twinOf": "dt-i-2"
+  },
+  {
+   "id": "dt-i-3",
+   "type": "vs",
+   "skill": "incr",
+   "level": 2,
+   "q": "Błąd w przekształceniu danych psuł wyniki przez ostatnie 3 miesiące. Co robisz po poprawce?",
+   "opts": [
+    {
+     "t": "Poprawić kod i liczyć tylko od dziś",
+     "why": "Raporty za 3 miesiące zostaną błędne."
+    },
+    {
+     "t": "Poprawić i przeliczyć wstecz (backfill)",
+     "ok": true
+    }
+   ],
+   "a": "Backfill to ponowne przeliczenie historii. Bezpieczny tylko wtedy, gdy zadania są idempotentne i sterowane datą."
+  },
+  {
+   "id": "dt-l-1",
+   "type": "guess",
+   "skill": "lake",
+   "level": 1,
+   "q": "Co trzyma warstwa bronze w architekturze medalionowej?",
+   "opts": [
+    {
+     "t": "Surowe dane ze źródeł",
+     "ok": true
+    },
+    {
+     "t": "Gotowe raporty dla zarządu",
+     "why": "To warstwa gold. Bronze to surowy początek."
+    },
+    {
+     "t": "Tylko dane z błędami do poprawy",
+     "why": "Bronze trzyma wszystko, co przyszło, a nie tylko błędy."
+    }
+   ],
+   "a": "Bronze: surowe. Silver: oczyszczone i połączone. Gold: gotowe do raportów i AI. Z bronze zawsze da się przeliczyć resztę."
+  },
+  {
+   "id": "dt-l-2",
+   "type": "why",
+   "skill": "lake",
+   "level": 2,
+   "q": "Spark jest „leniwy”. Co to znaczy w praktyce?",
+   "opts": [
+    {
+     "t": "Liczy dopiero przy akcji, np. zapisie",
+     "ok": true
+    },
+    {
+     "t": "Pracuje tylko w nocy, poza godzinami pracy",
+     "why": "Nie ma to związku z porą. Chodzi o to, kiedy rusza obliczanie."
+    },
+    {
+     "t": "Wykonuje tylko część zadań, resztę pomija",
+     "why": "Wykonuje wszystko, co potrzebne do wyniku. Tylko odkłada start do akcji."
+    }
+   ],
+   "a": "Transformacje budują plan, a obliczenia ruszają przy akcji (count, show, write). Dzięki temu Spark optymalizuje cały plan naraz."
+  },
+  {
+   "id": "dt-l-3",
+   "type": "guess",
+   "skill": "lake",
+   "level": 2,
+   "q": "Czym Delta Lake albo Iceberg różni się od zwykłych plików Parquet?",
+   "opts": [
+    {
+     "t": "Dziennik transakcji: ACID i UPDATE",
+     "ok": true
+    },
+    {
+     "t": "Zapisuje dane w formacie CSV",
+     "why": "Dane dalej leżą w Parquet. Dochodzi warstwa metadanych z dziennikiem zmian."
+    },
+    {
+     "t": "Działa tylko w jednej chmurze",
+     "why": "Formaty są otwarte i działają w różnych chmurach i narzędziach."
+    }
+   ],
+   "a": "Dziennik transakcji sprawia, że pliki zachowują się jak tabela: bezpieczne zapisy, MERGE, zmiana schematu, odczyt dawnych wersji."
+  },
+  {
+   "id": "dt-l-4",
+   "type": "why",
+   "skill": "lake",
+   "level": 2,
+   "q": "Dlaczego do modeli w dbt dopisuje się testy, np. unique i not_null?",
+   "opts": [
+    {
+     "t": "Błędy w danych wychodzą przed raportem",
+     "ok": true
+    },
+    {
+     "t": "Bo bez testów dbt nie uruchomi modelu",
+     "why": "Uruchomi. Testy to dobrowolna, ale bardzo opłacalna praktyka."
+    },
+    {
+     "t": "Bo testy przyspieszają zapytania",
+     "why": "Nie przyspieszają. Pilnują jakości danych."
+    }
+   ],
+   "a": "Zduplikowany klucz albo puste pole wykryte w potoku to tańszy problem niż błędny raport dla zarządu albo zła odpowiedź RAG."
+  }
+ ]
+}

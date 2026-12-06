@@ -1,5 +1,5 @@
 // Offline: działa bez internetu po pierwszym otwarciu (np. w autobusie).
-const CACHE = 'karty-v11';
+const CACHE = 'karty-v12';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json'];
 
 // Pliki wątków bierzemy z cards/index.json, żeby nowy wątek nie wymagał zmian tutaj.

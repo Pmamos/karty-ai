@@ -1,0 +1,447 @@
+{
+ "id": "eng",
+ "group": "it",
+ "title": "Czas, migracje i testy",
+ "short": "Czas, migracje, testy",
+ "why": "tu najczęściej coś cicho psuje się o 2 w nocy",
+ "goal": "zapiszesz czas bez pułapek stref, zmienisz schemat bazy bez przestoju i napiszesz testy, które łapią błędy.",
+ "skills": [
+  {
+   "id": "time",
+   "text": "Zapisujesz moment w UTC i liczysz granice dni w strefie biznesu"
+  },
+  {
+   "id": "migr",
+   "text": "Zmieniasz schemat bez przestoju: expand → migrate → contract, lock_timeout"
+  },
+  {
+   "id": "flags",
+   "text": "Używasz feature flag i pamiętasz o ich usuwaniu"
+  },
+  {
+   "id": "tests",
+   "text": "Znasz rodzaje testów i dublerów, rozpoznajesz flaky testy"
+  }
+ ],
+ "cards": [
+  {
+   "id": "en-intro",
+   "type": "intro",
+   "skill": "time",
+   "level": 1,
+   "t": "Trzy źródła cichych błędów na produkcji: czas i strefy, zmiany schematu bazy i słabe testy. Mało efektowne, ale właśnie tu najczęściej coś się psuje."
+  },
+  {
+   "id": "en-t-b",
+   "type": "bridge",
+   "skill": "time",
+   "level": 1,
+   "t": "Moment zapisuj w **UTC** (w PostgreSQL: timestamptz), a na czas lokalny zamieniaj przy wyświetlaniu, ze strefą typu **Europe/Warsaw**, a nie stałym przesunięciem."
+  },
+  {
+   "id": "en-t-1",
+   "type": "guess",
+   "skill": "time",
+   "level": 1,
+   "q": "Jest 00:30, 15 października, w Warszawie (czas letni, UTC+2). Jaka to data w UTC?",
+   "opts": [
+    {
+     "t": "14 października",
+     "ok": true
+    },
+    {
+     "t": "15 października",
+     "why": "W UTC jest 22:30, czyli jeszcze poprzedni dzień."
+    },
+    {
+     "t": "16 października",
+     "why": "UTC jest za Warszawą, a nie przed nią. Odejmujesz 2 godziny."
+    }
+   ],
+   "a": "00:30 − 2 h = 22:30 dnia poprzedniego. Raporty „dzienne” liczone w UTC wrzucają takie zdarzenia do złego dnia.",
+   "bridge": "en-t-b"
+  },
+  {
+   "id": "en-t-1b",
+   "type": "guess",
+   "skill": "time",
+   "level": 2,
+   "q": "Sprzedaż 1 stycznia o 00:30 czasu polskiego (zima, UTC+1). Do którego roku trafi w raporcie liczonym w UTC?",
+   "opts": [
+    {
+     "t": "Do poprzedniego roku",
+     "ok": true
+    },
+    {
+     "t": "Do nowego roku",
+     "why": "W UTC to 23:30 31 grudnia, czyli jeszcze stary rok."
+    },
+    {
+     "t": "Do żadnego, zostanie pominięta",
+     "why": "Nie zginie, tylko trafi do złego okresu."
+    }
+   ],
+   "a": "Ta sama pułapka co z datą w październiku: granice dni, miesięcy i lat liczy się w strefie biznesu (Europe/Warsaw), a nie w UTC.",
+   "twinOf": "en-t-1"
+  },
+  {
+   "id": "en-t-2",
+   "type": "why",
+   "skill": "time",
+   "level": 2,
+   "q": "Dlaczego strefę zapisuje się jako „Europe/Warsaw”, a nie „+01:00”?",
+   "opts": [
+    {
+     "t": "Strefa zna zmiany czasu letniego",
+     "ok": true
+    },
+    {
+     "t": "Bo +01:00 nie działa w PostgreSQL",
+     "why": "Działa, ale jest prawdziwe tylko zimą. Latem Polska ma +02:00."
+    },
+    {
+     "t": "Bo nazwa zajmuje mniej miejsca",
+     "why": "Zajmuje więcej. Chodzi o poprawność przez cały rok."
+    }
+   ],
+   "a": "Strefa IANA zna reguły i historię zmian czasu. Stałe przesunięcie jest dobre tylko w danej chwili."
+  },
+  {
+   "id": "en-t-3",
+   "type": "guess",
+   "skill": "time",
+   "level": 2,
+   "q": "Ile godzin ma doba 29 marca 2026 w Warszawie?",
+   "opts": [
+    {
+     "t": "23",
+     "ok": true
+    },
+    {
+     "t": "24",
+     "why": "Tego dnia zegar przeskakuje z 2:00 na 3:00. Jedna godzina znika."
+    },
+    {
+     "t": "25",
+     "why": "25 godzin ma doba w październiku, gdy cofamy zegar."
+    }
+   ],
+   "a": "Dlatego „dodaj 24 godziny” to nie to samo co „dodaj 1 dzień”. Zadanie zaplanowane na 2:30 tej nocy w ogóle się nie wykona."
+  },
+  {
+   "id": "en-t-4",
+   "type": "vs",
+   "skill": "time",
+   "level": 2,
+   "q": "Funkcja liczy „dzisiejsze zamówienia” i woła w środku datetime.now(). Jak przetestować ją dla 23:30?",
+   "opts": [
+    {
+     "t": "Uruchamiać testy codziennie o 23:30",
+     "why": "Testy muszą działać zawsze i szybko. Czekanie na godzinę to nie test."
+    },
+    {
+     "t": "Przekazać zegar jako parametr",
+     "ok": true
+    }
+   ],
+   "a": "Wstrzyknięty zegar pozwala ustawić w teście dowolny moment, np. przełom doby albo zmianę czasu. Są też biblioteki do zamrażania czasu."
+  },
+  {
+   "id": "en-t-5",
+   "type": "case",
+   "skill": "time",
+   "level": 2,
+   "q": "Kolumna created_at ma typ timestamp (bez strefy). Serwery w dwóch krajach zapisują swój czas lokalny. Co się psuje?",
+   "opts": [
+    {
+     "t": "Nie wiadomo, w jakiej strefie jest dany zapis",
+     "ok": true
+    },
+    {
+     "t": "Nic, timestamp i timestamptz to to samo",
+     "why": "timestamp to „godzina na zegarze” bez strefy. timestamptz to jednoznaczny moment."
+    },
+    {
+     "t": "Baza odrzuci zapisy z innego kraju",
+     "why": "Przyjmie, i właśnie dlatego dane cicho się pomieszają."
+    }
+   ],
+   "a": "Ta sama godzina z dwóch serwerów może znaczyć dwa różne momenty. Moment zapisuj jako timestamptz."
+  },
+  {
+   "id": "en-m-b",
+   "type": "bridge",
+   "skill": "migr",
+   "level": 1,
+   "t": "Zmiana schematu przy działającej aplikacji: **expand** (dodaj nowe obok starego) → **migrate** (przenieś dane, przełącz kod) → **contract** (usuń stare). W każdej chwili działa stary i nowy kod.",
+   "fig": [
+    "expand",
+    "migrate",
+    "contract"
+   ]
+  },
+  {
+   "id": "en-m-1",
+   "type": "vs",
+   "skill": "migr",
+   "level": 2,
+   "q": "Chcesz zmienić nazwę kolumny używanej przez działającą aplikację. Jak?",
+   "opts": [
+    {
+     "t": "ALTER TABLE … RENAME COLUMN w jednym wdrożeniu",
+     "why": "Stary kod, który jeszcze działa podczas wdrożenia, nie znajdzie kolumny i zacznie zwracać błędy."
+    },
+    {
+     "t": "Nowa kolumna, podwójny zapis, przełączenie, usunięcie",
+     "ok": true
+    }
+   ],
+   "a": "Expand → migrate → contract: kilka małych wdrożeń zamiast jednego ryzykownego. Każdy krok da się cofnąć.",
+   "bridge": "en-m-b"
+  },
+  {
+   "id": "en-m-1b",
+   "type": "vs",
+   "skill": "migr",
+   "level": 2,
+   "q": "Kolumnę imie_nazwisko trzeba rozdzielić na imie i nazwisko, a aplikacja działa bez przerwy. Jak?",
+   "opts": [
+    {
+     "t": "Jedna migracja: dodaj, przepisz, usuń starą",
+     "why": "Stary kod podczas wdrożenia dalej czyta imie_nazwisko i dostanie błąd po jej usunięciu."
+    },
+    {
+     "t": "Nowe kolumny, podwójny zapis, potem usunięcie",
+     "ok": true
+    }
+   ],
+   "a": "Ta sama zasada co przy zmianie nazwy: expand → migrate → contract, w kilku wdrożeniach.",
+   "twinOf": "en-m-1"
+  },
+  {
+   "id": "en-m-2",
+   "type": "why",
+   "skill": "migr",
+   "level": 3,
+   "q": "Po co SET lock_timeout na początku migracji?",
+   "opts": [
+    {
+     "t": "Żeby nie blokowała całej aplikacji",
+     "ok": true
+    },
+    {
+     "t": "Żeby migracja szła szybciej",
+     "why": "Nie przyspiesza. Pozwala zrezygnować, zanim migracja zatrzyma aplikację."
+    },
+    {
+     "t": "Bo bez tego migracja się nie uruchomi",
+     "why": "Uruchomi się, ale może stanąć w kolejce blokad i zablokować wszystkie zapytania za sobą."
+    }
+   ],
+   "a": "ALTER czeka na blokadę, a zapytania czekają za nim. lock_timeout każe zrezygnować po kilku sekundach. Lepiej ponowić migrację niż zatrzymać aplikację."
+  },
+  {
+   "id": "en-m-3",
+   "type": "guess",
+   "skill": "migr",
+   "level": 2,
+   "q": "Czym różni się CREATE INDEX CONCURRENTLY od zwykłego CREATE INDEX?",
+   "opts": [
+    {
+     "t": "Nie blokuje zapisów, ale trwa dłużej",
+     "ok": true
+    },
+    {
+     "t": "Buduje indeks na kilku serwerach naraz",
+     "why": "Działa na jednym serwerze. Różnica dotyczy blokowania tabeli."
+    },
+    {
+     "t": "Tworzy indeks tylko w pamięci",
+     "why": "Indeks jest trwały. CONCURRENTLY zmienia tylko sposób budowania."
+    }
+   ],
+   "a": "Zwykły CREATE INDEX blokuje zapisy na czas budowy. CONCURRENTLY nie blokuje, ale nie działa w transakcji i trwa dłużej."
+  },
+  {
+   "id": "en-m-4",
+   "type": "case",
+   "skill": "migr",
+   "level": 2,
+   "q": "Wdrożenie nowej funkcji poszło źle. Migracje zrobiono metodą expand/contract. Co jest najczęstszym „rollbackiem”?",
+   "opts": [
+    {
+     "t": "Cofnięcie kodu albo wyłączenie flagi",
+     "ok": true
+    },
+    {
+     "t": "Migracja w dół, usuwająca nowe kolumny",
+     "why": "Migracje w dół często niszczą dane zapisane w międzyczasie. Schemat pasuje do obu wersji kodu."
+    },
+    {
+     "t": "Przywrócenie bazy z wczorajszej kopii",
+     "why": "Stracisz wszystkie dzisiejsze dane. To ostateczność, nie zwykły rollback."
+    }
+   ],
+   "a": "Gdy schemat pasuje do starego i nowego kodu, cofasz tylko kod albo wyłączasz funkcję flagą. Baza zostaje."
+  },
+  {
+   "id": "en-f-1",
+   "type": "guess",
+   "skill": "flags",
+   "level": 1,
+   "q": "Po co feature flaga?",
+   "opts": [
+    {
+     "t": "Włączanie funkcji bez nowego wdrożenia",
+     "ok": true
+    },
+    {
+     "t": "Żeby kod działał szybciej",
+     "why": "Flaga nie przyspiesza. Oddziela wdrożenie kodu od włączenia funkcji."
+    },
+    {
+     "t": "Żeby ukryć kod przed recenzentami",
+     "why": "Kod przechodzi review normalnie. Flaga steruje tym, kto widzi funkcję."
+    }
+   ],
+   "a": "Wdrażasz wyłączoną funkcję, włączasz stopniowo (np. dla 5%), a przy problemie wyłączasz jednym kliknięciem."
+  },
+  {
+   "id": "en-f-2",
+   "type": "why",
+   "skill": "flags",
+   "level": 2,
+   "q": "Dlaczego stare feature flagi trzeba usuwać z kodu?",
+   "opts": [
+    {
+     "t": "Każda flaga mnoży ścieżki w kodzie",
+     "ok": true
+    },
+    {
+     "t": "Bo flagi spowalniają kompilację",
+     "why": "Wpływ na kompilację jest pomijalny. Problemem są martwe gałęzie logiki."
+    },
+    {
+     "t": "Bo po roku przestają działać",
+     "why": "Działają w nieskończoność i właśnie to jest problem: nikt nie pamięta, po co są."
+    }
+   ],
+   "a": "10 flag to w teorii 1024 kombinacje zachowania. Flaga po pełnym włączeniu dostaje termin usunięcia."
+  },
+  {
+   "id": "en-te-b",
+   "type": "bridge",
+   "skill": "tests",
+   "level": 1,
+   "t": "**Jednostkowe**: szybko sprawdzają małą funkcję. **Integracyjne**: kilka części naraz, np. z bazą. **E2E**: cała aplikacja jak użytkownik. Najwięcej tanich, najmniej drogich."
+  },
+  {
+   "id": "en-te-1",
+   "type": "guess",
+   "skill": "tests",
+   "level": 2,
+   "q": "Test serwisu używa repozytorium działającego w pamięci zamiast prawdziwej bazy. Jak się nazywa taki dubler?",
+   "opts": [
+    {
+     "t": "Fake",
+     "ok": true
+    },
+    {
+     "t": "Mock",
+     "why": "Mock sprawdza, jakie wywołania padły. Fake to działająca, uproszczona implementacja."
+    },
+    {
+     "t": "Spy",
+     "why": "Spy podgląda wywołania prawdziwego obiektu. Tu jest osobna, uproszczona wersja."
+    }
+   ],
+   "a": "Stub zwraca gotowe odpowiedzi, mock sprawdza wywołania, spy podgląda prawdziwy obiekt, fake działa naprawdę, ale w uproszczeniu.",
+   "bridge": "en-te-b"
+  },
+  {
+   "id": "en-te-2",
+   "type": "case",
+   "skill": "tests",
+   "level": 1,
+   "q": "Test raz przechodzi, raz nie, bez żadnych zmian w kodzie. Co najczęściej jest przyczyną?",
+   "opts": [
+    {
+     "t": "Czas, kolejność albo sieć",
+     "ok": true
+    },
+    {
+     "t": "Za wolny komputer w CI",
+     "why": "Wolny komputer może ujawnić problem, ale przyczyną jest niestabilna zależność testu."
+    },
+    {
+     "t": "Za dużo asercji w teście",
+     "why": "Liczba asercji nie powoduje losowości wyników."
+    }
+   ],
+   "a": "Flaky testy usypiają czujność: zespół przestaje ufać czerwonym wynikom. Zamrażaj czas, izoluj stan, zastępuj sieć dublerem."
+  },
+  {
+   "id": "en-te-2b",
+   "type": "case",
+   "skill": "tests",
+   "level": 2,
+   "q": "Test przechodzi lokalnie w dzień, a w nocnym CI pada. Sprawdza „zamówienia z dzisiaj”. Co jest przyczyną?",
+   "opts": [
+    {
+     "t": "Zależność od aktualnej daty i strefy",
+     "ok": true
+    },
+    {
+     "t": "Nocny serwer CI jest wolniejszy",
+     "why": "Wolniejszy serwer nie zmienia daty. Test zależy od tego, kiedy i gdzie się uruchamia."
+    },
+    {
+     "t": "Baza testowa jest w nocy pusta",
+     "why": "Baza jest ta sama. Zmienia się „dzisiaj” i strefa czasowa serwera CI."
+    }
+   ],
+   "a": "Ta sama przyczyna flaky testów: czas. Zamroź zegar w teście i ustaw strefę jawnie.",
+   "twinOf": "en-te-2"
+  },
+  {
+   "id": "en-te-3",
+   "type": "vs",
+   "skill": "tests",
+   "level": 2,
+   "q": "Testujesz funkcję, która woła LLM i parsuje JSON z odpowiedzi. Jak?",
+   "opts": [
+    {
+     "t": "Test wołający prawdziwy model przy każdym uruchomieniu",
+     "why": "Wolny, płatny i niestabilny: model odpowiada za każdym razem trochę inaczej."
+    },
+    {
+     "t": "Parsowanie z fałszywym modelem, jakość ewaluacją",
+     "ok": true
+    }
+   ],
+   "a": "Rozdziel kod deterministyczny (parsowanie, obsługa błędów) od jakości odpowiedzi. Pierwszy testujesz jednostkowo, drugą na zestawie ewaluacyjnym."
+  },
+  {
+   "id": "en-te-4",
+   "type": "why",
+   "skill": "tests",
+   "level": 3,
+   "q": "Dlaczego 100% pokrycia kodu testami nie gwarantuje, że testy łapią błędy?",
+   "opts": [
+    {
+     "t": "Kod może się wykonać bez sprawdzania wyniku",
+     "ok": true
+    },
+    {
+     "t": "Bo pokrycie liczy tylko komentarze",
+     "why": "Liczy wykonane linie kodu. Ale wykonanie to nie sprawdzenie."
+    },
+    {
+     "t": "Bo 100% jest nieosiągalne technicznie",
+     "why": "Jest osiągalne. Problem w tym, że mówi tylko o wykonaniu, a nie o asercjach."
+    }
+   ],
+   "a": "Test bez sensownych asercji „pokrywa” kod i nic nie sprawdza. Testy mutacyjne pokazują, czy testy wyłapią celowo wprowadzony błąd."
+  }
+ ]
+}
