@@ -359,6 +359,58 @@
     }
    ],
    "a": "Każda pętla agenta ma limit kroków i kosztu. Potem w logach szukasz, czemu się kręcił, np. niejasny wynik narzędzia albo błąd bez opisu."
+  },
+  {
+   "id": "diag-14",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Agent ogłasza „wszystko naprawione”, a testy dalej nie przechodzą.",
+   "opts": [
+    {
+     "t": "Brak weryfikacji przed „gotowe”",
+     "ok": true
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "Odpowiedź nie została ucięta. Agent ogłosił sukces bez sprawdzenia."
+    },
+    {
+     "t": "Stara wersja dokumentu w bazie",
+     "why": "Tu nie ma bazy dokumentów. Agent po prostu nie uruchomił testów."
+    },
+    {
+     "t": "Za mało narzędzi agenta",
+     "why": "Liczba narzędzi nie jest problemem. Agent nie sprawdził wyniku tymi, które ma."
+    }
+   ],
+   "a": "Sukces potwierdza test, a nie zdanie agenta. Kryterium ukończenia: zielone testy."
+  },
+  {
+   "id": "diag-15",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Agent po godzinie pracy powtarza kroki, które już zrobił.",
+   "opts": [
+    {
+     "t": "Zapchany kontekst bez notatek",
+     "ok": true
+    },
+    {
+     "t": "Za wysoka temperatura",
+     "why": "Losowość nie sprawia, że agent zapomina. Ustalenia wypadły z kontekstu."
+    },
+    {
+     "t": "Brak wyszukiwania po słowach",
+     "why": "To problem wyszukiwania dokumentów, nie pamięci agenta."
+    },
+    {
+     "t": "Za mało przykładów w prompcie",
+     "why": "Przykłady nie zastąpią pamięci o tym, co już zrobione."
+    }
+   ],
+   "a": "Czyść stare wyniki narzędzi, streszczaj historię i trzymaj notatkę z postępem."
   }
  ]
 }

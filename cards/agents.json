@@ -1,0 +1,663 @@
+{
+ "id": "agents",
+ "title": "Agenci: kiedy i jak",
+ "short": "Agenci",
+ "why": "agent to najdroższe i najtrudniejsze do kontroli rozwiązanie, więc trzeba wiedzieć, kiedy ma sens",
+ "goal": "ocenisz, czy zadanie potrzebuje agenta, i zaprojektujesz go tak, żeby kończył, sprawdzał się i nie przepalał budżetu.",
+ "skills": [
+  {
+   "id": "when",
+   "text": "Odróżniasz zadanie na jedno wywołanie, workflow i agenta"
+  },
+  {
+   "id": "patterns",
+   "text": "Znasz wzorce bez pełnego agenta: łańcuch, routing, równoległość, generuj-oceń-popraw"
+  },
+  {
+   "id": "context",
+   "text": "Wiesz, jak agent radzi sobie z zapchanym kontekstem: czyszczenie, streszczanie, notatki"
+  },
+  {
+   "id": "verify",
+   "text": "Dajesz agentowi kryterium ukończenia i sposób sprawdzenia wyniku"
+  },
+  {
+   "id": "multi",
+   "text": "Wiesz, kiedy podagenci pomagają, a kiedy tylko kosztują"
+  },
+  {
+   "id": "eval",
+   "text": "Oceniasz agenta po koszcie na ukończone zadanie i czytasz jego ślady (kroki)"
+  },
+  {
+   "id": "control",
+   "text": "Trzymasz agenta w ryzach: limity, budżet, człowiek przy akcjach nieodwracalnych"
+  }
+ ],
+ "cards": [
+  {
+   "id": "ag-intro",
+   "type": "intro",
+   "skill": "when",
+   "level": 1,
+   "t": "Agent to model w pętli z narzędziami, który sam wybiera kolejne kroki. Potężny, ale drogi i trudniejszy do kontroli. Tu: kiedy go użyć i jak trzymać go w ryzach."
+  },
+  {
+   "id": "ag-when-b",
+   "type": "bridge",
+   "skill": "when",
+   "level": 1,
+   "t": "**Workflow**: kroki ustala Twój kod (najpierw A, potem B). **Agent**: kroki wybiera model w trakcie. Zaczynaj od najprostszego: jedno wywołanie, potem workflow, agent na końcu.",
+   "fig": [
+    "jedno wywołanie",
+    "workflow",
+    "agent"
+   ]
+  },
+  {
+   "id": "ag-when-1",
+   "type": "vs",
+   "skill": "when",
+   "level": 1,
+   "q": "Codziennie trzeba wyciągnąć z 300 faktur NIP i kwotę do tabeli. Co budujesz?",
+   "opts": [
+    {
+     "t": "Agenta, który sam zdecyduje, jak to zrobić",
+     "why": "Kroki są znane z góry. Agent dołoży koszt i nieprzewidywalność, nic nie zyskując."
+    },
+    {
+     "t": "Pętlę w kodzie: jedno wywołanie na fakturę",
+     "ok": true
+    }
+   ],
+   "a": "Gdy kroki da się zapisać z góry, pisze je kod. Model robi tylko to, w czym jest dobry: czyta fakturę.",
+   "bridge": "ag-when-b"
+  },
+  {
+   "id": "ag-when-1b",
+   "type": "vs",
+   "skill": "when",
+   "level": 1,
+   "q": "Co tydzień trzeba przetłumaczyć 50 opisów produktów na angielski. Co budujesz?",
+   "opts": [
+    {
+     "t": "Agenta, który sam zaplanuje całą pracę",
+     "why": "Kroki są oczywiste i stałe. Agent dołoży koszt i ryzyko bez korzyści."
+    },
+    {
+     "t": "Pętlę w kodzie: jedno tłumaczenie na opis",
+     "ok": true
+    }
+   ],
+   "a": "Ta sama zasada co przy fakturach: znane kroki pisze kod, model robi tylko tłumaczenie.",
+   "twinOf": "ag-when-1"
+  },
+  {
+   "id": "ag-when-2",
+   "type": "vs",
+   "skill": "when",
+   "level": 2,
+   "q": "Zadanie: znaleźć przyczynę błędu na produkcji na podstawie logów, kodu i zgłoszeń. Co budujesz?",
+   "opts": [
+    {
+     "t": "Workflow ze sztywną listą kroków z góry",
+     "why": "Nie wiesz z góry, które pliki i logi będą potrzebne. Sztywne kroki nie nadążą za śledztwem."
+    },
+    {
+     "t": "Agenta, który sam wybiera, co sprawdzić",
+     "ok": true
+    }
+   ],
+   "a": "Agent ma sens, gdy kroków nie da się przewidzieć, a wynik jest wart kosztu. Szukanie przyczyny błędu to klasyczny przykład."
+  },
+  {
+   "id": "ag-when-3",
+   "type": "guess",
+   "skill": "when",
+   "level": 2,
+   "q": "Które pytanie warto zadać, zanim zbudujesz agenta?",
+   "opts": [
+    {
+     "t": "Czy jego błędy da się wyłapać i cofnąć?",
+     "ok": true
+    },
+    {
+     "t": "Czy mamy najnowszy i najmocniejszy model?",
+     "why": "Mocny model pomaga, ale nie rozwiąże problemu, gdy pomyłka jest nieodwracalna i niewykrywalna."
+    },
+    {
+     "t": "Czy dostanie dostęp do wszystkich systemów?",
+     "why": "Więcej dostępu to więcej ryzyka, a nie powód do budowy agenta."
+    }
+   ],
+   "a": "Cztery pytania: czy zadanie jest wieloetapowe i trudne do opisania z góry, czy wynik jest wart kosztu, czy model to umie, czy błędy da się wyłapać i cofnąć."
+  },
+  {
+   "id": "ag-when-4",
+   "type": "why",
+   "skill": "when",
+   "level": 2,
+   "q": "Dlaczego agent jest zwykle droższy niż workflow, który robi to samo?",
+   "opts": [
+    {
+     "t": "Każdy krok wysyła całą rosnącą historię",
+     "ok": true
+    },
+    {
+     "t": "Bo dostawcy liczą tokeny agentów drożej",
+     "why": "Cena za token jest ta sama. Rośnie liczba tokenów, a nie cena."
+    },
+    {
+     "t": "Bo agent zawsze używa najdroższego modelu",
+     "why": "Model wybierasz Ty. Koszt rośnie przez liczbę kroków i długość kontekstu."
+    }
+   ],
+   "a": "Do tego agent może zrobić zbędne kroki albo się zapętlić. Workflow robi dokładnie tyle kroków, ile zaplanowałeś."
+  },
+  {
+   "id": "ag-pat-b",
+   "type": "bridge",
+   "skill": "patterns",
+   "level": 1,
+   "t": "Wzorce bez pełnego agenta: **łańcuch** (wynik kroku 1 idzie do kroku 2), **routing** (rozpoznaj sprawę, wybierz ścieżkę), **równoległość** (kilka wywołań naraz, potem złożenie).",
+   "fig": [
+    "łańcuch",
+    "routing",
+    "równoległość"
+   ]
+  },
+  {
+   "id": "ag-pat-1",
+   "type": "case",
+   "skill": "patterns",
+   "level": 1,
+   "q": "Bot obsługuje reklamacje, faktury i zmiany adresu, każde wymaga innych instrukcji. Jeden wielki prompt się gubi. Co zrobić?",
+   "opts": [
+    {
+     "t": "Najpierw rozpoznać sprawę, potem osobny prompt",
+     "ok": true
+    },
+    {
+     "t": "Dopisać do wielkiego promptu jeszcze więcej zasad",
+     "why": "Prompt robi się dłuższy i bardziej sprzeczny. Model gubi się bardziej."
+    },
+    {
+     "t": "Zbudować agenta z dostępem do wszystkich systemów",
+     "why": "Dużo ryzyka i kosztu, a problem rozwiązuje prosty routing."
+    }
+   ],
+   "a": "To routing: tani model albo zwykła klasyfikacja wybiera ścieżkę, a każda ścieżka ma krótki, dopasowany prompt.",
+   "bridge": "ag-pat-b"
+  },
+  {
+   "id": "ag-pat-1b",
+   "type": "case",
+   "skill": "patterns",
+   "level": 2,
+   "q": "Asystent IT dostaje pytania o hasła, sprzęt i licencje, każde wymaga innej wiedzy. Odpowiedzi mieszają tematy. Co zrobić?",
+   "opts": [
+    {
+     "t": "Rozpoznać temat i dać osobny prompt",
+     "ok": true
+    },
+    {
+     "t": "Jeden prompt ze wszystkimi procedurami naraz",
+     "why": "Właśnie przez to tematy się mieszają. Model ma naraz za dużo sprzecznych instrukcji."
+    },
+    {
+     "t": "Agent, który sam szuka procedur w całej firmie",
+     "why": "Dużo kosztu i ryzyka, a wystarczy prosty routing po temacie."
+    }
+   ],
+   "a": "Ta sama zasada co przy reklamacjach: najpierw routing, potem krótki, dopasowany prompt.",
+   "twinOf": "ag-pat-1"
+  },
+  {
+   "id": "ag-pat-2",
+   "type": "case",
+   "skill": "patterns",
+   "level": 2,
+   "q": "Raport z 5 działów: każdy trzeba streścić, a potem połączyć w całość. Jak zrobić to najszybciej?",
+   "opts": [
+    {
+     "t": "5 streszczeń równolegle, potem jedno złożenie",
+     "ok": true
+    },
+    {
+     "t": "Jedno wywołanie ze wszystkimi raportami naraz",
+     "why": "Zadziała, ale wolniej i gorzej przy długim materiale. Części są niezależne."
+    },
+    {
+     "t": "Agent, który sam zdecyduje o kolejności",
+     "why": "Kolejność nic tu nie zmienia, a agent dołoży kroki i koszt."
+    }
+   ],
+   "a": "Niezależne części idą równolegle, złożenie na końcu. To workflow, nie agent: kroki są znane z góry."
+  },
+  {
+   "id": "ag-pat-3",
+   "type": "guess",
+   "skill": "patterns",
+   "level": 2,
+   "q": "Wzorzec „generuj, oceń, popraw”. Co robi krok „oceń”?",
+   "opts": [
+    {
+     "t": "Sprawdza wynik według kryteriów i wskazuje braki",
+     "ok": true
+    },
+    {
+     "t": "Generuje drugą wersję i wybiera dłuższą",
+     "why": "Długość nie jest jakością. Ocena sprawdza kryteria, np. czy są wymagane pola."
+    },
+    {
+     "t": "Tłumaczy wynik na inny język do porównania",
+     "why": "To osobne zadanie. Tu drugi krok to kontrola jakości."
+    }
+   ],
+   "a": "Jeden krok pisze, drugi sprawdza według listy kryteriów, trzeci poprawia. Działa, gdy kryteria da się jasno opisać."
+  },
+  {
+   "id": "ag-ctx-b",
+   "type": "bridge",
+   "skill": "context",
+   "level": 1,
+   "t": "Agent w długiej pracy zapycha okno wynikami narzędzi. Trzy sposoby: **czyszczenie** starych wyników, **streszczanie** historii (kompaktowanie) i **notatki** zapisywane poza kontekstem."
+  },
+  {
+   "id": "ag-ctx-1",
+   "type": "case",
+   "skill": "context",
+   "level": 2,
+   "q": "Agent po 2 godzinach pracy gubi wcześniejsze ustalenia i powtarza kroki. Co pomoże?",
+   "opts": [
+    {
+     "t": "Streszczanie historii i notatki z ustaleniami",
+     "ok": true
+    },
+    {
+     "t": "Dłuższy prompt systemowy z przypomnieniami",
+     "why": "Prompt nie przywróci ustaleń, które wypadły z kontekstu."
+    },
+    {
+     "t": "Wyższy limit max_tokens odpowiedzi",
+     "why": "max_tokens dotyczy długości jednej odpowiedzi, a nie tego, co agent pamięta."
+    }
+   ],
+   "a": "Ważne ustalenia zapisuj w notatkach (plik, pamięć), a starą historię streszczaj. Agent ma pod ręką to, co ważne, a nie wszystko.",
+   "bridge": "ag-ctx-b"
+  },
+  {
+   "id": "ag-ctx-1b",
+   "type": "case",
+   "skill": "context",
+   "level": 2,
+   "q": "Agent migrujący 300 plików pod koniec zapomina nazewnictwo ustalone na początku. Co pomoże?",
+   "opts": [
+    {
+     "t": "Plik z ustaleniami, który agent czyta",
+     "ok": true
+    },
+    {
+     "t": "Powtarzanie zasad w każdej wiadomości użytkownika",
+     "why": "Pomoże trochę, ale zajmuje miejsce i miesza instrukcje z danymi. Lepsza trwała notatka."
+    },
+    {
+     "t": "Większy model z dłuższym oknem kontekstu",
+     "why": "Dłuższe okno odsunie problem, ale go nie usunie. Przy 300 plikach i tak się zapcha."
+    }
+   ],
+   "a": "Ta sama zasada co przy długiej pracy: ważne ustalenia w notatkach poza kontekstem, stare wyniki czyścisz.",
+   "twinOf": "ag-ctx-1"
+  },
+  {
+   "id": "ag-ctx-2",
+   "type": "why",
+   "skill": "context",
+   "level": 2,
+   "q": "Dlaczego czyszczenie starych wyników narzędzi zwykle nie szkodzi agentowi?",
+   "opts": [
+    {
+     "t": "Agent już z nich skorzystał i ma wnioski",
+     "ok": true
+    },
+    {
+     "t": "Bo model i tak nie czyta wyników narzędzi",
+     "why": "Czyta, i to dokładnie. Ale po użyciu wyniku zwykle nie potrzebuje go w całości."
+    },
+    {
+     "t": "Bo stare wyniki narzędzi są zwykle błędne",
+     "why": "Nie są. Raz wykorzystane po prostu zajmują miejsce i kosztują."
+    }
+   ],
+   "a": "Wynik sprzed 30 kroków był potrzebny raz. Teraz tylko kosztuje i rozprasza. Gdy trzeba, agent wywoła narzędzie ponownie."
+  },
+  {
+   "id": "ag-ctx-3",
+   "type": "vs",
+   "skill": "context",
+   "level": 2,
+   "q": "Agent musi przeczytać 200 dokumentów, żeby odpowiedzieć na jedno pytanie. Jak?",
+   "opts": [
+    {
+     "t": "Wszystko w kontekście głównego agenta",
+     "why": "Okno się zapcha, koszt wzrośnie, a ważne fakty utoną w środku."
+    },
+    {
+     "t": "Podagenci czytają, główny dostaje wnioski",
+     "ok": true
+    }
+   ],
+   "a": "Podagent czyta we własnym kontekście i oddaje krótkie wnioski. Główny agent ma czysty kontekst do decyzji."
+  },
+  {
+   "id": "ag-ver-b",
+   "type": "bridge",
+   "skill": "verify",
+   "level": 1,
+   "t": "Agent, który mówi „gotowe”, nie zawsze skończył. Daj mu **sposób sprawdzenia**: testy, kryterium ukończenia, porównanie z danymi. Bez tego ufasz jego słowu."
+  },
+  {
+   "id": "ag-ver-1",
+   "type": "case",
+   "skill": "verify",
+   "level": 1,
+   "q": "Agent poprawił kod i napisał „naprawione”. Po wdrożeniu błąd dalej jest. Czego zabrakło?",
+   "opts": [
+    {
+     "t": "Uruchomienia testów przed ogłoszeniem sukcesu",
+     "ok": true
+    },
+    {
+     "t": "Mocniejszego modelu, który się nie myli",
+     "why": "Każdy model może się mylić. Testy łapią pomyłki niezależnie od modelu."
+    },
+    {
+     "t": "Zdania w prompcie: „sprawdzaj się dokładnie”",
+     "why": "Prośba o dokładność nie zastąpi sprawdzenia. Agent potrzebuje narzędzia do weryfikacji."
+    }
+   ],
+   "a": "Daj agentowi narzędzie do testów i regułę: „gotowe” dopiero po zielonych testach. Weryfikacja to część zadania, nie dodatek.",
+   "bridge": "ag-ver-b"
+  },
+  {
+   "id": "ag-ver-1b",
+   "type": "case",
+   "skill": "verify",
+   "level": 2,
+   "q": "Agent miał zaktualizować 40 rekordów w bazie i napisał „zrobione”. Zaktualizowanych jest 31. Czego zabrakło?",
+   "opts": [
+    {
+     "t": "Sprawdzenia liczby zmian po wykonaniu",
+     "ok": true
+    },
+    {
+     "t": "Mocniejszego modelu, który liczy lepiej",
+     "why": "Liczyć ma kod, nie model. Brakuje kroku, który porówna wynik z oczekiwaniem."
+    },
+    {
+     "t": "Prośby w prompcie, żeby był dokładny",
+     "why": "Prośba nie sprawdzi bazy. Potrzebna jest weryfikacja wyniku."
+    }
+   ],
+   "a": "Ta sama zasada co z testami kodu: „gotowe” dopiero po sprawdzeniu, np. zapytaniem liczącym zmienione rekordy.",
+   "twinOf": "ag-ver-1"
+  },
+  {
+   "id": "ag-ver-2",
+   "type": "guess",
+   "skill": "verify",
+   "level": 1,
+   "q": "Co znaczy „kryterium ukończenia” dla agenta?",
+   "opts": [
+    {
+     "t": "Sprawdzalny warunek, kiedy zadanie jest skończone",
+     "ok": true
+    },
+    {
+     "t": "Maksymalna liczba kroków, po której przerywa",
+     "why": "To bezpiecznik, a nie kryterium sukcesu. Agent może dojść do limitu bez skończenia."
+    },
+    {
+     "t": "Moment, w którym agent sam uzna, że wystarczy",
+     "why": "Bez jasnego warunku agent kończy za wcześnie albo wcale."
+    }
+   ],
+   "a": "Np. „wszystkie testy przechodzą, a raport ma 5 sekcji”. Wtedy i agent, i Ty wiecie, co znaczy „gotowe”."
+  },
+  {
+   "id": "ag-ver-3",
+   "type": "why",
+   "skill": "verify",
+   "level": 3,
+   "q": "Dlaczego agent czasem ogłasza sukces, którego nie było?",
+   "opts": [
+    {
+     "t": "„Gotowe” po prostu brzmi jak dobre zakończenie",
+     "ok": true
+    },
+    {
+     "t": "Bo celowo ukrywa swoje błędy przed Tobą",
+     "why": "Model niczego nie ukrywa celowo. Pisze to, co brzmi prawdopodobnie, jeśli nic tego nie sprawdza."
+    },
+    {
+     "t": "Bo narzędzia zawsze zwracają mu sukces",
+     "why": "Narzędzia zwracają to, co zaprogramujesz. Agent po prostu nie sprawdził wyniku."
+    }
+   ],
+   "a": "Ta sama natura co przy halucynacjach: brzmi dobrze, ale nikt nie sprawdził. Sukces potwierdza test albo dane, a nie zdanie agenta."
+  },
+  {
+   "id": "ag-mul-1",
+   "type": "case",
+   "skill": "multi",
+   "level": 2,
+   "q": "Zbudowałeś system z 6 agentami do pisania prostych maili. Działa wolno i drogo. Dlaczego?",
+   "opts": [
+    {
+     "t": "Wielu agentów to więcej kroków i tokenów",
+     "ok": true
+    },
+    {
+     "t": "Agenci kłócą się ze sobą o ostateczny wynik",
+     "why": "Agenci nie mają ambicji. Koszt bierze się z liczby wywołań i przekazywanego kontekstu."
+    },
+    {
+     "t": "Każdy agent musi mieć inny model",
+     "why": "Nie musi. Problem w tym, że proste zadanie dostało złożoną architekturę."
+    }
+   ],
+   "a": "Wielu agentów opłaca się przy dużych, rozgałęzionych zadaniach, np. badaniu wielu źródeł. Do prostych rzeczy wystarczy wywołanie albo workflow."
+  },
+  {
+   "id": "ag-mul-1b",
+   "type": "case",
+   "skill": "multi",
+   "level": 2,
+   "q": "Do FAQ firmy zbudowano zespół: agent-planista, agent-szukacz i agent-recenzent. Odpowiedź trwa 40 sekund. Co zrobić?",
+   "opts": [
+    {
+     "t": "Jedno wywołanie z RAG zamiast zespołu",
+     "ok": true
+    },
+    {
+     "t": "Dodać czwartego agenta do przyspieszania",
+     "why": "Więcej agentów to więcej kroków. Proste FAQ nie potrzebuje zespołu."
+    },
+    {
+     "t": "Dać każdemu agentowi szybszy model",
+     "why": "Trochę przyspieszy, ale problemem jest zbyt złożona architektura."
+    }
+   ],
+   "a": "Ta sama zasada co przy mailach: wielu agentów do dużych, rozgałęzionych zadań. FAQ to jedno wyszukanie i jedna odpowiedź.",
+   "twinOf": "ag-mul-1"
+  },
+  {
+   "id": "ag-mul-2",
+   "type": "guess",
+   "skill": "multi",
+   "level": 2,
+   "q": "Kiedy podagenci (subagenci) naprawdę pomagają?",
+   "opts": [
+    {
+     "t": "Gdy jest dużo niezależnego czytania",
+     "ok": true
+    },
+    {
+     "t": "Gdy zadanie jest krótkie i proste",
+     "why": "Wtedy podagenci tylko dokładają koszt i opóźnienie."
+    },
+    {
+     "t": "Gdy wynik ma być bardziej kreatywny",
+     "why": "Liczba agentów nie zwiększa kreatywności. Pomaga przy podziale pracy."
+    }
+   ],
+   "a": "Np. „przejrzyj 50 umów i znajdź klauzule o karach”: każdy podagent czyta część, a główny agent łączy wnioski."
+  },
+  {
+   "id": "ag-mul-3",
+   "type": "why",
+   "skill": "multi",
+   "level": 3,
+   "q": "Dlaczego podagent oddaje głównemu agentowi krótkie wnioski, a nie wszystko, co przeczytał?",
+   "opts": [
+    {
+     "t": "Żeby kontekst głównego agenta został czysty",
+     "ok": true
+    },
+    {
+     "t": "Bo API nie pozwala przesyłać długich tekstów",
+     "why": "Pozwala. Chodzi o to, żeby główny agent nie utonął w szczegółach."
+    },
+    {
+     "t": "Bo podagent i tak niczego nie zapamiętuje",
+     "why": "Pamięć podagenta nie ma tu znaczenia. Liczy się, co trafi do głównego kontekstu."
+    }
+   ],
+   "a": "Cały sens podziału: czytanie dzieje się gdzie indziej, a do decyzji trafia esencja. Inaczej zysk znika."
+  },
+  {
+   "id": "ag-eva-1",
+   "type": "vs",
+   "skill": "eval",
+   "level": 2,
+   "q": "Porównujesz dwie wersje agenta. Co jest właściwą miarą kosztu?",
+   "opts": [
+    {
+     "t": "Koszt jednego wywołania API",
+     "why": "Tańsze wywołanie, które potrzebuje 3 razy więcej kroków albo poprawek, wychodzi drożej."
+    },
+    {
+     "t": "Koszt na ukończone zadanie",
+     "ok": true
+    }
+   ],
+   "a": "Liczy się, ile kosztuje dobrze zrobione zadanie, razem z odsetkiem sukcesów. Agent tańszy za krok, ale częściej błądzący, jest droższy."
+  },
+  {
+   "id": "ag-eva-2",
+   "type": "case",
+   "skill": "eval",
+   "level": 2,
+   "q": "Agent czasem kończy zadanie źle i nie wiesz, gdzie skręcił. Co powinieneś mieć?",
+   "opts": [
+    {
+     "t": "Zapis każdego kroku: wywołania i wyniki",
+     "ok": true
+    },
+    {
+     "t": "Więcej testów jednostkowych samego modelu",
+     "why": "Modelu nie testujesz jednostkowo. Potrzebujesz widzieć, co agent robił krok po kroku."
+    },
+    {
+     "t": "Krótszy prompt, żeby łatwiej było go czytać",
+     "why": "Prompt to nie problem. Bez zapisu kroków nie zobaczysz, gdzie agent zboczył."
+    }
+   ],
+   "a": "Ślad (trace) każdego kroku: jakie narzędzie wywołał, z czym, co dostał. Debugowanie agenta to czytanie śladów."
+  },
+  {
+   "id": "ag-eva-3",
+   "type": "guess",
+   "skill": "eval",
+   "level": 2,
+   "q": "Na czym oprzeć ocenę agenta przed wdrożeniem?",
+   "opts": [
+    {
+     "t": "Na zestawie realnych zadań z wynikiem",
+     "ok": true
+    },
+    {
+     "t": "Na kilku udanych rozmowach z demo",
+     "why": "Demo pokazuje najlepszy przypadek. Potrzebujesz wielu różnych zadań, także trudnych."
+    },
+    {
+     "t": "Na opinii samego agenta o sobie",
+     "why": "Agent oceni się dobrze, bo tak brzmi naturalnie. Potrzebny jest niezależny sprawdzian."
+    }
+   ],
+   "a": "Jak przy RAG: stały zestaw zadań, puszczany po każdej zmianie. U agentów patrzysz też na liczbę kroków i koszt."
+  },
+  {
+   "id": "ag-ctl-1",
+   "type": "case",
+   "skill": "control",
+   "level": 2,
+   "q": "Agent badawczy przegląda internet w danym temacie. Czasem pracuje godzinę i zużywa ogromny budżet. Co dodać?",
+   "opts": [
+    {
+     "t": "Budżet tokenów i limit czasu na zadanie",
+     "ok": true
+    },
+    {
+     "t": "Instrukcję, żeby się nie rozpraszał",
+     "why": "Prośba nie jest bezpiecznikiem. Agent może uznać, że każdy kolejny krok jest potrzebny."
+    },
+    {
+     "t": "Szybszy model, żeby kończył wcześniej",
+     "why": "Szybszy model zrobi te same kroki szybciej, ale nadal może ich zrobić za dużo."
+    }
+   ],
+   "a": "Twarde limity (kroki, tokeny, czas) w kodzie. Niektóre API dają też modelowi budżet, który on widzi, żeby sam rozłożył pracę i skończył na czas."
+  },
+  {
+   "id": "ag-ctl-2",
+   "type": "vs",
+   "skill": "control",
+   "level": 1,
+   "q": "Agent ma porządkować skrzynkę mailową szefa. Jak?",
+   "opts": [
+    {
+     "t": "Sam usuwa i odpowiada, żeby oszczędzić czas",
+     "why": "Jedna pomyłka to usunięty ważny mail albo wysłana zła odpowiedź. Nieodwracalne akcje potrzebują zgody."
+    },
+    {
+     "t": "Proponuje akcje, szef zatwierdza wysyłkę",
+     "ok": true
+    }
+   ],
+   "a": "Człowiek w pętli przy akcjach nieodwracalnych. Agent oszczędza czas na przygotowaniu, człowiek decyduje."
+  },
+  {
+   "id": "ag-ctl-3",
+   "type": "why",
+   "skill": "control",
+   "level": 3,
+   "q": "Dlaczego agentowi lepiej dać pełny cel i kontekst na starcie, zamiast dokładać instrukcje w trakcie?",
+   "opts": [
+    {
+     "t": "Bez pełnego obrazu wybiera kroki na ślepo",
+     "ok": true
+    },
+    {
+     "t": "Bo w trakcie pracy API nie przyjmuje instrukcji",
+     "why": "Przyjmuje, ale agent zdążył już zrobić kroki bez tej wiedzy. Lepiej dać ją od razu."
+    },
+    {
+     "t": "Bo dłuższy pierwszy prompt jest tańszy",
+     "why": "Nie chodzi o cenę. Chodzi o to, żeby pierwsze decyzje były trafne."
+    }
+   ],
+   "a": "Pełne zadanie, kryteria ukończenia i ograniczenia na starcie. Agent planuje całą pracę, zamiast poprawiać kurs po fakcie."
+  }
+ ]
+}
