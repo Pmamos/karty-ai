@@ -437,6 +437,58 @@
     }
    ],
    "a": "Wyniki zawsze rozbijaj na kategorie. Ogólny wzrost może ukrywać spadek tam, gdzie boli najbardziej."
+  },
+  {
+   "id": "diag-17",
+   "type": "case",
+   "skill": "data",
+   "level": 2,
+   "q": "Bot podał zwykłemu pracownikowi treść poufnego dokumentu zarządu.",
+   "opts": [
+    {
+     "t": "Brak filtra uprawnień w wyszukiwaniu",
+     "ok": true
+    },
+    {
+     "t": "Za wysoka temperatura odpowiedzi",
+     "why": "Losowość nie decyduje, kto co widzi. Dokument w ogóle nie powinien trafić do promptu."
+    },
+    {
+     "t": "Za długie kawałki dokumentów w bazie",
+     "why": "Długość kawałków nie decyduje, kto ma dostęp do treści."
+    },
+    {
+     "t": "Data graniczna treningu modelu",
+     "why": "Poufny dokument nie pochodzi z treningu, tylko z Waszej bazy."
+    }
+   ],
+   "a": "Wyszukiwanie musi znać uprawnienia pytającego. Model zdradzi wszystko, co dostanie w prompcie."
+  },
+  {
+   "id": "diag-18",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Na stronie z czatem odpowiedź bota uruchomiła skrypt JavaScript.",
+   "opts": [
+    {
+     "t": "Odpowiedź wyświetlana jako surowy HTML",
+     "ok": true
+    },
+    {
+     "t": "Za niski limit max_tokens odpowiedzi",
+     "why": "Limit długości nie wpływa na to, czy kod się wykona."
+    },
+    {
+     "t": "Zmyślenie modelu przy pytaniu o JS",
+     "why": "Nawet zmyślony tekst nie powinien się wykonywać. Problem jest w wyświetlaniu."
+    },
+    {
+     "t": "Brak wyszukiwania po słowach w bazie",
+     "why": "To dotyczy trafności wyszukiwania, a nie wykonania kodu na stronie."
+    }
+   ],
+   "a": "Odpowiedź modelu to niezaufany tekst: escapuj albo oczyszczaj ją przed wyświetleniem."
   }
  ]
 }

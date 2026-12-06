@@ -1,1 +1,1 @@
-{"threads": ["llm", "prompt", "tools", "agents", "rag", "evals", "diag"]}
+{"threads": ["llm", "prompt", "tools", "agents", "rag", "evals", "security", "diag"]}
