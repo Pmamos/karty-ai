@@ -1,0 +1,204 @@
+{
+  "id": "rag",
+  "title": "RAG: odpowiedzi z Twoich dokumentów",
+  "short": "RAG",
+  "why": "większość firmowych projektów z AI to w jakiejś formie RAG",
+  "skills": [
+    { "id": "why", "text": "Wiesz, kiedy użyć RAG, a kiedy przykładów w prompcie lub fine-tuningu" },
+    { "id": "emb", "text": "Umiesz wyjaśnić, czym są embeddingi i jak szuka się po znaczeniu" },
+    { "id": "chunk", "text": "Wiesz, jak ciąć dokumenty na kawałki i co się psuje przy złym cięciu" },
+    { "id": "retr", "text": "Znasz top-k, hybrid search, reranking i przepisywanie pytania" },
+    { "id": "gen", "text": "Wiesz, jak złożyć prompt w RAG: źródła, cytowania, „nie wiem”" },
+    { "id": "debug", "text": "Umiesz rozdzielić błąd wyszukiwania od błędu generowania" },
+    { "id": "eval", "text": "Wiesz, jak sprawdzić, czy zmiana w RAG coś poprawiła" }
+  ],
+  "cards": [
+    { "id": "rag-intro", "type": "intro", "skill": "why", "level": 1,
+      "t": "Model nie zna dokumentów Twojej firmy. RAG (Retrieval-Augmented Generation) to sposób, żeby odpowiadał z nich, a nie zgadywał." },
+
+    { "id": "rag-why-b", "type": "bridge", "skill": "why", "level": 1,
+      "t": "RAG w trzech krokach: **1)** znajdź fragmenty dokumentów pasujące do pytania, **2)** wklej je do promptu, **3)** model odpowiada na ich podstawie.",
+      "fig": ["pytanie", "szukaj", "fragmenty", "model", "odpowiedź"] },
+
+    { "id": "rag-why-1", "type": "vs", "skill": "why", "level": 1, "bridge": "rag-why-b",
+      "q": "Bot ma odpowiadać na pytania o regulaminy firmy, które zmieniają się co miesiąc. Co wybierasz?",
+      "opts": [
+        { "t": "Fine-tuning modelu na regulaminach", "why": "Wydaje się, że „model się nauczy”. Ale każda zmiana to nowy trening, model i tak potrafi przekręcić fakty i nie poda źródła." },
+        { "t": "RAG", "ok": true }
+      ],
+      "a": "Fine-tuning zmienia styl i zachowanie modelu. Wiedzę, która się zmienia i którą trzeba umieć zacytować, daje się przez RAG." },
+
+    { "id": "rag-why-2", "type": "vs", "skill": "why", "level": 2,
+      "q": "Model ma odpowiadać zawsze w specyficznym formacie raportów Twojego działu. Od czego zaczynasz?",
+      "opts": [
+        { "t": "RAG z bazą starych raportów", "why": "RAG dostarcza fakty. Tu chodzi o format, a wyszukiwanie dokumentów go nie wymusi." },
+        { "t": "Kilka przykładowych raportów w prompcie", "ok": true }
+      ],
+      "a": "Format i styl: przykłady w prompcie (few-shot), a gdy to nie wystarcza, fine-tuning. Fakty: RAG." },
+
+    { "id": "rag-emb-1", "type": "guess", "skill": "emb", "level": 1,
+      "q": "Jak wyszukiwarka w RAG znajduje fragment o „urlopie”, gdy pytasz o „wolne dni”?",
+      "opts": [
+        { "t": "Zamienia teksty na liczby opisujące znaczenie i szuka podobnych", "ok": true },
+        { "t": "Korzysta z ręcznie zrobionego słownika synonimów", "why": "Stare wyszukiwarki tak robiły. Tu podobny sens łapie się bez ręcznych słowników." },
+        { "t": "Model czyta wszystkie dokumenty przy każdym pytaniu", "why": "Przy tysiącach dokumentów to za drogie i za wolne." }
+      ],
+      "a": "Ta lista liczb to **embedding** (np. 1024 liczby). Teksty o podobnym znaczeniu mają podobne listy, więc „urlop” i „wolne dni” lądują blisko siebie." },
+
+    { "id": "rag-emb-2", "type": "guess", "skill": "emb", "level": 2,
+      "q": "Jak sprawdza się, czy dwa embeddingi są „blisko”?",
+      "opts": [
+        { "t": "Liczy się podobieństwo kosinusowe, czyli kąt między wektorami", "ok": true },
+        { "t": "Liczy się wspólne słowa w obu tekstach", "why": "To wyszukiwanie po słowach (np. BM25). Inna metoda, też przydatna, ale nie embeddingi." }
+      ],
+      "a": "Wynik bliski 1 to podobny sens. Baza wektorowa zwraca kilka fragmentów najbardziej podobnych do pytania." },
+
+    { "id": "rag-emb-3", "type": "case", "skill": "emb", "level": 3,
+      "q": "Zmieniłeś model embeddingów na nowszy, ale tylko dla pytań. Dokumenty liczyłeś starym. Wyszukiwanie zwraca bzdury. Dlaczego?",
+      "opts": [
+        { "t": "Wektory z dwóch różnych modeli są nieporównywalne", "ok": true },
+        { "t": "Nowy model jest po prostu gorszy", "why": "Nawet lepszy model da bzdury, jeśli porównujesz jego wektory z wektorami innego modelu." }
+      ],
+      "a": "Każdy model ma własną „mapę znaczeń”. Zmiana modelu embeddingów oznacza przeliczenie całej bazy dokumentów." },
+
+    { "id": "rag-chunk-b", "type": "bridge", "skill": "chunk", "level": 1,
+      "t": "**Chunking** to cięcie dokumentów na kawałki (np. kilkaset tokenów) przed liczeniem embeddingów. Wyszukiwarka zwraca kawałki, a nie całe pliki." },
+
+    { "id": "rag-chunk-1", "type": "guess", "skill": "chunk", "level": 1, "bridge": "rag-chunk-b",
+      "q": "Po co ciąć dokumenty na kawałki, zamiast liczyć embedding całego pliku?",
+      "opts": [
+        { "t": "Embedding całego pliku uśrednia wszystkie tematy i nic do niego dobrze nie pasuje", "ok": true },
+        { "t": "Baza wektorowa nie przyjmuje dużych plików", "why": "Limity istnieją, ale to nie główny powód. Nawet gdyby się mieściło, wyszukiwanie byłoby słabe." }
+      ],
+      "a": "Jeden wektor na 50 stron to „średnia” ze wszystkiego. Kawałek o jednym temacie ma wyraźny sens. Do promptu trafia też tylko to, co potrzebne." },
+
+    { "id": "rag-chunk-2", "type": "case", "skill": "chunk", "level": 2, "bridge": "rag-chunk-b",
+      "q": "Pytanie: „ile dni urlopu po 10 latach pracy?”. Wyszukiwarka zwraca kawałek „…przysługuje 26 dni.”, bez informacji, że chodzi o staż. Co poprawić?",
+      "opts": [
+        { "t": "Cięcie: większe kawałki albo zakładka między nimi", "ok": true },
+        { "t": "Wyższą temperaturę", "why": "Temperatura działa przy generowaniu. Tu problem jest wcześniej, w tym, co trafiło do promptu." },
+        { "t": "Więcej wyników z wyszukiwania", "why": "Może pomóc przypadkiem, ale sedno jest takie, że zdanie zostało rozcięte w złym miejscu." }
+      ],
+      "a": "Złe cięcie rozrywa myśl. Pomaga: zakładka (overlap), czyli kawałki zachodzą na siebie, cięcie po akapitach i dopisanie tytułu sekcji do kawałka." },
+
+    { "id": "rag-chunk-3", "type": "vs", "skill": "chunk", "level": 2,
+      "q": "Dokumentacja ma nagłówki i sekcje. Jak ją pociąć?",
+      "opts": [
+        { "t": "Równo co 500 znaków", "why": "Proste i szybkie, ale tnie w środku zdań i tabel." },
+        { "t": "Po sekcjach, z tytułem sekcji w każdym kawałku", "ok": true }
+      ],
+      "a": "Struktura dokumentu to darmowa wskazówka, gdzie kończy się jedna myśl. Tytuł sekcji w kawałku pomaga i wyszukiwarce, i modelowi." },
+
+    { "id": "rag-chunk-4", "type": "case", "skill": "chunk", "level": 3,
+      "q": "Kawałki mają po jednym zdaniu. Wyszukiwanie trafia, ale odpowiedzi są niepełne. Dlaczego?",
+      "opts": [
+        { "t": "Model dostaje trafne zdanie, ale bez kontekstu wokół", "ok": true },
+        { "t": "W bazie jest za mało dokumentów", "why": "Wyszukiwanie trafia, więc dokumenty są. Problem w tym, ile z nich dociera do modelu." }
+      ],
+      "a": "Za małe kawałki: precyzyjne trafienie, ubogi kontekst. Za duże: trafienie rozmyte. Trik: szukaj po małych, a do promptu daj większy fragment wokół." },
+
+    { "id": "rag-retr-b", "type": "bridge", "skill": "retr", "level": 1,
+      "t": "**Top-k** to liczba najlepiej pasujących kawałków, które bierzesz do promptu (np. 5). Za mało: brakuje informacji. Za dużo: szum, koszt i model się gubi." },
+
+    { "id": "rag-retr-1", "type": "case", "skill": "retr", "level": 2,
+      "q": "Użytkownicy pytają o kody produktów typu „XK-4410”. Wyszukiwanie zwraca podobne, ale złe produkty. Co pomoże?",
+      "opts": [
+        { "t": "Dodać wyszukiwanie po słowach (hybrid search)", "ok": true },
+        { "t": "Większe kawałki dokumentów", "why": "Większe kawałki nie sprawią, że embedding odróżni XK-4410 od XK-4401." },
+        { "t": "Mocniejszy model do generowania odpowiedzi", "why": "Problem jest wcześniej. Do modelu trafiają złe fragmenty, a z nich dobrej odpowiedzi nie zrobi." }
+      ],
+      "a": "Embeddingi łapią sens, ale słabo radzą sobie z dokładnymi ciągami: kody, numery, nazwiska. Hybrid search łączy wektory z klasycznym wyszukiwaniem po słowach." },
+
+    { "id": "rag-retr-2", "type": "guess", "skill": "retr", "level": 2, "bridge": "rag-retr-b",
+      "q": "Co robi reranker?",
+      "opts": [
+        { "t": "Bierze np. 30 kandydatów z wyszukiwania i dokładniej układa je od najlepszego", "ok": true },
+        { "t": "Przepisuje pytanie użytkownika na lepsze", "why": "To inna technika (query rewriting). Reranker ocenia znalezione fragmenty." }
+      ],
+      "a": "Wyszukiwanie wektorowe jest szybkie, ale zgrubne. Reranker jest wolniejszy i dokładniejszy, więc używa się go tylko na krótkiej liście. Często daje duży skok jakości." },
+
+    { "id": "rag-retr-3", "type": "case", "skill": "retr", "level": 3,
+      "q": "W trakcie rozmowy użytkownik pisze „a co z tym drugim?”. Wyszukiwanie nie zwraca nic sensownego. Dlaczego?",
+      "opts": [
+        { "t": "Szukasz po samym ostatnim pytaniu, które bez historii nic nie znaczy", "ok": true },
+        { "t": "W bazie nie ma dokumentów na ten temat", "why": "Możliwe, ale tu wyszukiwarka nawet nie wie, o jaki temat chodzi." }
+      ],
+      "a": "Przed wyszukiwaniem poproś model, żeby z historii rozmowy przepisał pytanie na samodzielne, np. „Ile urlopu przysługuje na umowie zleceniu?”." },
+
+    { "id": "rag-gen-b", "type": "bridge", "skill": "gen", "level": 1,
+      "t": "Prompt w RAG ma zwykle trzy części: **instrukcję** („odpowiadaj tylko z fragmentów, a gdy brak odpowiedzi, powiedz to”), **fragmenty** oznaczone źródłem i **pytanie**.",
+      "fig": ["instrukcja", "[1] fragment", "[2] fragment", "pytanie"] },
+
+    { "id": "rag-gen-1", "type": "case", "skill": "gen", "level": 2, "bridge": "rag-gen-b",
+      "q": "Fragmenty nie zawierają odpowiedzi, a bot i tak odpowiada pewnie, „z głowy”. Co dodać?",
+      "opts": [
+        { "t": "Wyraźną instrukcję: gdy nie ma tego we fragmentach, powiedz, że nie wiesz", "ok": true },
+        { "t": "Więcej fragmentów, żeby zawsze coś pasowało", "why": "Dorzucanie nietrafionych fragmentów dodaje szumu, a nie odpowiedzi." }
+      ],
+      "a": "Model z natury chce pomóc i odpowiedzieć. Trzeba mu dać zgodę i sposób na „nie wiem”, a potem sprawdzić to w testach." },
+
+    { "id": "rag-gen-2", "type": "vs", "skill": "gen", "level": 1,
+      "q": "Bot odpowiada działowi kadr na pytania o przepisy. Jak ma wyglądać odpowiedź?",
+      "opts": [
+        { "t": "Sama odpowiedź, bez źródeł, bo czytelniej", "why": "Ładniej wygląda, ale nikt nie sprawdzi, czy bot nie zmyślił. W kadrach pomyłka kosztuje." },
+        { "t": "Odpowiedź z odnośnikiem do dokumentu, z którego pochodzi", "ok": true }
+      ],
+      "a": "Cytowania budują zaufanie i pozwalają szybko wyłapać halucynację. Dlatego fragmenty w prompcie oznacza się numerem albo nazwą źródła." },
+
+    { "id": "rag-dbg-b", "type": "bridge", "skill": "debug", "level": 1,
+      "t": "Gdy RAG odpowiada źle, pytanie numer 1: **czy dobre fragmenty w ogóle trafiły do promptu?** Nie trafiły: problem w wyszukiwaniu. Trafiły: problem w generowaniu.",
+      "fig": ["zła odpowiedź", "są dobre fragmenty?", "nie → wyszukiwanie", "tak → prompt/model"] },
+
+    { "id": "rag-dbg-1", "type": "case", "skill": "debug", "level": 1, "bridge": "rag-dbg-b",
+      "q": "RAG odpowiada „nie znalazłem informacji o urlopach”, a dokument o urlopach jest w bazie. Co sprawdzasz najpierw?",
+      "opts": [
+        { "t": "Jakie fragmenty zwróciło wyszukiwanie dla tego pytania", "ok": true },
+        { "t": "Temperaturę modelu", "why": "Temperatura nie decyduje o tym, czy fragment trafił do promptu." },
+        { "t": "Długość promptu systemowego", "why": "Mało prawdopodobne. Najpierw ustal, czy model w ogóle dostał właściwy tekst." }
+      ],
+      "a": "Zaloguj pytanie, zwrócone kawałki i ich wyniki podobieństwa. W takich zgłoszeniach najczęściej dobry fragment po prostu nie wszedł do top-k." },
+
+    { "id": "rag-dbg-2", "type": "case", "skill": "debug", "level": 2, "bridge": "rag-dbg-b",
+      "q": "Dobre fragmenty są w prompcie, a model i tak odpowiada źle. Gdzie szukasz?",
+      "opts": [
+        { "t": "W prompcie i generowaniu: instrukcja, kolejność, za dużo szumu", "ok": true },
+        { "t": "W cięciu dokumentów", "why": "Kawałki są dobre, skoro trafiły do promptu. Problem jest dalej." }
+      ],
+      "a": "Pomaga: mniej, ale lepszych fragmentów, najważniejszy bliżej pytania, jaśniejsza instrukcja, czasem mocniejszy model." },
+
+    { "id": "rag-dbg-3", "type": "case", "skill": "debug", "level": 2,
+      "q": "Część dokumentów to zeskanowane PDF-y. Wyszukiwanie nigdy ich nie znajduje. Dlaczego?",
+      "opts": [
+        { "t": "Ze skanów nie wyciągnięto tekstu (potrzebny OCR)", "ok": true },
+        { "t": "Top-k jest za małe", "why": "Gdyby tekst był w bazie, czasem by się trafił. „Nigdy” sugeruje, że tekstu tam po prostu nie ma." }
+      ],
+      "a": "Śmieci na wejściu, śmieci na wyjściu. Zanim zaczniesz stroić wyszukiwanie, popatrz na tekst, który naprawdę trafił do bazy: puste strony, rozjechane tabele." },
+
+    { "id": "rag-dbg-4", "type": "case", "skill": "debug", "level": 3,
+      "q": "Bot podaje zasady sprzed zmiany regulaminu. Co najpewniej jest nie tak?",
+      "opts": [
+        { "t": "W bazie leżą stara i nowa wersja, a wyszukiwanie zwraca obie", "ok": true },
+        { "t": "Model pamięta stare zasady z treningu", "why": "W jego treningu nie było Waszego wewnętrznego regulaminu. Ta treść przyszła z bazy." }
+      ],
+      "a": "Usuwaj albo oznaczaj stare wersje. Dodawaj do kawałków metadane (data, wersja), po których da się filtrować wyszukiwanie." },
+
+    { "id": "rag-eval-b", "type": "bridge", "skill": "eval", "level": 1,
+      "t": "**Ewaluacja** RAG to zestaw np. 30–50 prawdziwych pytań z oczekiwanymi odpowiedziami. Po każdej zmianie (cięcie, model, prompt) puszczasz je od nowa i porównujesz wyniki." },
+
+    { "id": "rag-eval-1", "type": "vs", "skill": "eval", "level": 1, "bridge": "rag-eval-b",
+      "q": "Zmieniłeś rozmiar kawałków. Skąd wiesz, że jest lepiej?",
+      "opts": [
+        { "t": "Zadaję kilka pytań i oceniam na oko", "why": "Szybkie, ale poprawisz 3 pytania i nie zauważysz, że zepsułeś 10 innych." },
+        { "t": "Puszczam stały zestaw pytań i liczę dobre odpowiedzi", "ok": true }
+      ],
+      "a": "Bez stałego zestawu testów każda zmiana to zgadywanie. Osobno mierz wyszukiwanie (czy dobry kawałek jest w top-k) i odpowiedź (czy jest poprawna)." },
+
+    { "id": "rag-eval-2", "type": "guess", "skill": "eval", "level": 2,
+      "q": "Jak ocenić setki odpowiedzi bota bez czytania każdej?",
+      "opts": [
+        { "t": "Drugi model ocenia je według kryteriów, a Ty sprawdzasz próbkę", "ok": true },
+        { "t": "Nie da się, trzeba przeczytać wszystkie", "why": "Przy setkach odpowiedzi po każdej zmianie nikt tego nie zrobi, więc w praktyce nie testuje się wcale." }
+      ],
+      "a": "To **LLM-as-judge**. Sędzia też się myli, dlatego co jakiś czas porównujesz jego oceny ze swoimi na małej próbce." }
+  ]
+}

@@ -1,0 +1,188 @@
+:root {
+  --bg: #14161c; --card: #1c1f27; --line: #2c303b; --text: #e9eaee; --muted: #9aa0ad;
+  --accent: #7c9cff; --good: #3fbf7f; --good-bg: #173527; --bad: #ff7a6b; --bad-bg: #3a1f1d;
+  --chip: #262a35; --opt: #232733; --opt-line: #343a48;
+  --on-accent: #14161c;
+  --top: 44px;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f3f2ee; --card: #ffffff; --line: #dedcd5; --text: #1c1d21; --muted: #6a6e78;
+    --accent: #3b5bdb; --good: #1f8f57; --good-bg: #e3f5ea; --bad: #c8412f; --bad-bg: #fbe6e2;
+    --chip: #ecebe6; --opt: #f7f6f2; --opt-line: #d9d7cf;
+    --on-accent: #ffffff;
+    color-scheme: light;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); }
+body { font: 17px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+button, a { touch-action: manipulation; }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+button { font: inherit; color: inherit; cursor: pointer; }
+
+.top {
+  position: fixed; inset: 0 0 auto 0; height: calc(var(--top) + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 8px 0 16px; display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg); z-index: 5; border-bottom: 1px solid var(--line);
+}
+.thread-name { font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.menu-btn { background: none; border: 0; font-size: 22px; width: 44px; height: 44px; border-radius: 10px; }
+
+.feed {
+  position: fixed; top: calc(var(--top) + env(safe-area-inset-top)); bottom: 0; left: 0; right: 0;
+  overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none;
+  overflow-anchor: none; /* przy usuwaniu starych kart sami poprawiamy przewinięcie */
+}
+.feed::-webkit-scrollbar { display: none; }
+
+.card {
+  height: 100%; scroll-snap-align: start; scroll-snap-stop: always;
+  display: flex; flex-direction: column; padding: 14px 14px calc(8px + env(safe-area-inset-bottom));
+}
+.inner {
+  flex: 1; min-height: 0; overflow-y: auto; background: var(--card); border: 1px solid var(--line);
+  border-radius: 18px; padding: 18px 18px 14px; display: flex; flex-direction: column; gap: 12px;
+}
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--chip); color: var(--muted); letter-spacing: .02em; }
+.chip.rev { color: var(--accent); }
+.q, .txt { text-wrap: pretty; }
+.q { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.4; }
+.answered .q { font-size: 15px; font-weight: 500; color: var(--muted); }
+.txt { margin: 0; font-size: 18px; line-height: 1.5; }
+.txt b, .q b, .expl b { color: var(--accent); font-weight: 650; }
+
+.opts { display: flex; flex-direction: column; gap: 8px; }
+.opt {
+  text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--opt-line);
+  background: var(--opt); line-height: 1.35; font-size: 16px; display: flex; gap: 10px; align-items: flex-start;
+}
+.opt .lt { font-weight: 700; color: var(--accent); min-width: 1.1em; }
+/* Dotyk: krótko i tylko transform (ease-out, poniżej 300 ms) */
+.opt, .go, .big-btn, .react button { transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out, border-color 150ms ease-out; }
+.opt:active, .go:active, .big-btn:active, .react button:active { transform: scale(.97); }
+.answered .opt { cursor: default; }
+.answered .opt.dim { display: none; }
+.opt.good { border-color: var(--good); background: var(--good-bg); }
+.opt.bad { border-color: var(--bad); background: var(--bad-bg); }
+.opt.good .lt { color: var(--good); } .opt.bad .lt { color: var(--bad); }
+.vs .opts { gap: 10px; }
+.vs .opt { padding: 14px; }
+
+.idk { align-self: flex-start; background: none; border: 0; color: var(--muted); font-size: 15px; padding: 4px 2px; min-height: 44px; text-decoration: underline; text-underline-offset: 3px; }
+.answered .idk { display: none; }
+
+.expl { display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.45; }
+.expl p { margin: 0; }
+.expl .why { color: var(--bad); }
+.expl .why b { color: var(--bad); }
+.expl .verdict { font-weight: 700; }
+.expl .verdict.ok { color: var(--good); } .expl .verdict.no { color: var(--bad); }
+
+.fig { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 14px; }
+.fig .n { padding: 4px 9px; border-radius: 8px; background: var(--chip); border: 1px solid var(--line); }
+.fig .ar { color: var(--muted); }
+
+.go { margin-top: auto; align-self: stretch; padding: 12px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; min-height: 44px; }
+.go.next { background: var(--chip); color: var(--text); padding: 10px; }
+.hint { margin-top: auto; text-align: center; font-size: 13px; color: var(--muted); padding-top: 4px; animation: nudge 1.6s ease-in-out infinite; }
+@keyframes nudge { 50% { transform: translateY(-4px); } }
+
+.react { display: flex; justify-content: space-between; gap: 6px; padding-top: 8px; }
+.react button {
+  flex: 1; background: none; border: 1px solid transparent; border-radius: 10px; padding: 6px 2px; min-height: 44px;
+  font-size: 12px; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.2;
+}
+.react button .e { font-size: 18px; }
+.react button.on { border-color: var(--accent); color: var(--text); background: var(--chip); }
+
+.toast { width: max-content; max-width: calc(100vw - 32px); text-align: center;
+  position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--text); color: var(--bg);
+  padding: 8px 14px; border-radius: 99px; font-size: 14px; z-index: 20; opacity: 0; transition: opacity .2s; pointer-events: none;
+}
+.toast { transition: opacity 200ms ease-out, transform 200ms ease-out; }
+.toast.show { opacity: .95; transform: translate(-50%, -4px); }
+
+/* Menu */
+.sheet { position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 10; display: flex; align-items: flex-end; }
+.sheet[hidden] { display: none; }
+.sheet-panel {
+  width: 100%; max-height: 88%; background: var(--card); border-radius: 18px 18px 0 0;
+  display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom);
+}
+.sheet-head { display: flex; align-items: center; gap: 4px; padding: 10px 8px 6px 10px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; flex: 1; overflow-x: auto; }
+.tabs button { background: none; border: 0; padding: 8px 10px; min-height: 44px; border-radius: 8px; font-size: 14px; color: var(--muted); white-space: nowrap; }
+.tabs button.on { background: var(--chip); color: var(--text); font-weight: 600; }
+.close { background: none; border: 0; width: 44px; height: 44px; border-radius: 10px; font-size: 18px; color: var(--muted); }
+.sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 12px 16px 20px; font-size: 15px; }
+.sheet-body h3 { font-size: 14px; color: var(--muted); margin: 14px 0 6px; font-weight: 600; }
+.sheet-body h3:first-child { margin-top: 2px; }
+.skill { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); line-height: 1.35; }
+.skill .st { flex: none; width: 1.3em; text-align: center; }
+.skill.done .st { color: var(--good); } .skill.part .st { color: var(--accent); } .skill.no { color: var(--muted); }
+.th-btn { display: block; width: 100%; text-align: left; padding: 12px; margin-bottom: 8px; border-radius: 12px; border: 1px solid var(--opt-line); background: var(--opt); }
+.th-btn.cur { border-color: var(--accent); }
+.th-btn small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.star-item { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.star-item .sq { font-weight: 600; margin-bottom: 4px; }
+.star-item .sa { color: var(--muted); }
+.big-btn { width: 100%; padding: 14px; border-radius: 12px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; margin: 8px 0; min-height: 44px; }
+.muted { color: var(--muted); }
+.link-btn { background: none; border: 0; color: var(--muted); text-decoration: underline; padding: 6px 0; font-size: 15px; min-height: 44px; }
+.sheet-body a { color: var(--accent); }
+
+/* Po odpowiedzi robimy miejsce na wyjaśnienie: wszystko ma się zmieścić bez przewijania */
+.answered .chips { display: none; }
+.answered .q { font-size: 15px; }
+.answered .opts { gap: 6px; }
+.answered .opt { padding: 8px 12px; font-size: 15px; }
+.answered .inner { gap: 9px; }
+.answered .expl { gap: 6px; font-size: 15.5px; }
+.answered .hint { padding-top: 0; }
+
+/* Niskie ekrany (małe telefony, pasek przeglądarki) */
+@media (max-height: 700px) {
+  body { font-size: 16px; }
+  .card { padding: 8px 10px calc(4px + env(safe-area-inset-bottom)); }
+  .inner { padding: 14px 14px 10px; gap: 10px; }
+  .q, .txt { font-size: 17px; }
+  .opt { padding: 10px 12px; font-size: 15px; }
+  .answered .opt { padding: 6px 10px; font-size: 15px; }
+  .answered .expl { font-size: 15px; }
+  .react { padding-top: 4px; }
+  .react button { padding: 3px 2px; font-size: 11px; }
+  .react button .e { font-size: 16px; }
+}
+
+/* Stany najechania tylko tam, gdzie jest mysz */
+@media (hover: hover) {
+  .opt:hover { border-color: var(--accent); }
+  .answered .opt:hover { border-color: inherit; }
+  .opt.good:hover { border-color: var(--good); } .opt.bad:hover { border-color: var(--bad); }
+  .react button:hover, .tabs button:hover, .menu-btn:hover, .close:hover { background: var(--chip); }
+  .go:hover, .big-btn:hover { filter: brightness(1.08); }
+}
+/* Mniej ruchu, jeśli ktoś tak ustawił w systemie */
+@media (prefers-reduced-motion: reduce) {
+  .hint { animation: none; }
+  .opt:active { transform: none; }
+  .toast { transition: none; }
+}
+
+/* Wyjaśnienie po odpowiedzi: szybkie wejście, bo dzieje się co kartę */
+.expl:not([hidden]) { animation: rise 180ms cubic-bezier(0.23, 1, 0.32, 1); }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+/* Menu wysuwane od dołu */
+.sheet:not([hidden]) { animation: fade 200ms ease-out; }
+.sheet:not([hidden]) .sheet-panel { animation: up 260ms cubic-bezier(0.32, 0.72, 0, 1); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes up { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) {
+  .expl:not([hidden]), .sheet:not([hidden]), .sheet:not([hidden]) .sheet-panel { animation: none; }
+  .opt:active, .go:active, .big-btn:active, .react button:active { transform: none; }
+}

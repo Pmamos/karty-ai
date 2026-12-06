@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Karty AI</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#14161c" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f2ee" media="(prefers-color-scheme: light)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+  <header class="top">
+    <span id="threadName" class="thread-name">Ładuję…</span>
+    <button id="menuBtn" class="menu-btn" aria-label="Menu">☰</button>
+  </header>
+  <h1 class="sr-only">Karty AI</h1>
+  <main id="feed" class="feed" tabindex="-1"></main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-panel" role="dialog" aria-modal="true" aria-label="Menu">
+      <div class="sheet-head">
+        <div class="tabs" id="tabs">
+          <button data-tab="umiem" class="on">Co umiem</button>
+          <button data-tab="watki">Wątki</button>
+          <button data-tab="gwiazdki">⭐ Moje</button>
+          <button data-tab="logi">Logi</button>
+        </div>
+        <button id="sheetClose" class="close" aria-label="Zamknij">✕</button>
+      </div>
+      <div id="sheetBody" class="sheet-body"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>
