@@ -75,6 +75,25 @@
    "a": "Fine-tuning zmienia styl i zachowanie modelu. Wiedzę, która się zmienia i którą trzeba umieć zacytować, daje się przez RAG."
   },
   {
+   "id": "rag-why-1b",
+   "type": "vs",
+   "skill": "why",
+   "level": 1,
+   "q": "Asystent sprzedaży ma znać aktualny cennik, zmieniany co tydzień. Co wybierasz?",
+   "opts": [
+    {
+     "t": "Fine-tuning na cenniku raz na kwartał",
+     "why": "Przez większość kwartału model znałby stare ceny. I nie poda, skąd je wziął."
+    },
+    {
+     "t": "RAG nad aktualnym cennikiem",
+     "ok": true
+    }
+   ],
+   "a": "Ta sama zasada co z regulaminem: wiedza, która się zmienia i którą trzeba wskazać, to RAG. Fine-tuning zmienia zachowanie, nie bieżące fakty.",
+   "twinOf": "rag-why-1"
+  },
+  {
    "id": "rag-why-2",
    "type": "vs",
    "skill": "why",
@@ -137,6 +156,28 @@
    "a": "Wynik bliski 1 to podobny sens. Baza wektorowa zwraca kilka fragmentów najbardziej podobnych do pytania."
   },
   {
+   "id": "rag-dl-1",
+   "type": "why",
+   "skill": "emb",
+   "level": 2,
+   "q": "Dlaczego „pies” i „szczeniak” mają podobne embeddingi, choć to zupełnie inne słowa?",
+   "opts": [
+    {
+     "t": "Bo występują w podobnych zdaniach",
+     "ok": true
+    },
+    {
+     "t": "W słowniku modelu zapisano je jako synonimy",
+     "why": "Nie ma takiego słownika. Podobieństwo bierze się z tego, w jakich tekstach słowa się pojawiają."
+    },
+    {
+     "t": "Mają podobną liczbę liter i tokenów",
+     "why": "Wtedy „pies” byłby blisko „piec”. Embedding opisuje sens, a nie pisownię."
+    }
+   ],
+   "a": "Słowa używane w podobnych kontekstach dostają podobne wektory. Dlatego wyszukiwanie po sensie działa bez ręcznych słowników synonimów."
+  },
+  {
    "id": "rag-emb-3",
    "type": "case",
    "skill": "emb",
@@ -157,6 +198,29 @@
     }
    ],
    "a": "Każdy model ma własną „mapę znaczeń”. Zmiana modelu embeddingów oznacza przeliczenie całej bazy dokumentów."
+  },
+  {
+   "id": "rag-emb-3b",
+   "type": "case",
+   "skill": "emb",
+   "level": 3,
+   "q": "Kolega dodał do bazy nowe dokumenty, licząc embeddingi innym modelem niż reszta. Nowych nigdy nie widać w wynikach. Dlaczego?",
+   "opts": [
+    {
+     "t": "Ich wektory są w innej „mapie” niż pytania",
+     "ok": true
+    },
+    {
+     "t": "Nowe dokumenty potrzebują dnia na indeksację",
+     "why": "Baza widzi dokumenty od razu. Problem w tym, że ich wektory nie pasują do wektorów pytań."
+    },
+    {
+     "t": "Baza woli starsze, częściej czytane dokumenty",
+     "why": "Wyszukiwanie wektorowe nie liczy popularności. Porównuje tylko podobieństwo wektorów."
+    }
+   ],
+   "a": "Jedna baza to jeden model embeddingów, dla dokumentów i dla pytań. Zmiana modelu oznacza przeliczenie wszystkiego.",
+   "twinOf": "rag-emb-3"
   },
   {
    "id": "rag-chunk-b",
@@ -212,6 +276,29 @@
    "a": "Złe cięcie rozrywa myśl. Pomaga: zakładka (overlap), czyli kawałki zachodzą na siebie, cięcie po akapitach i dopisanie tytułu sekcji do kawałka."
   },
   {
+   "id": "rag-chunk-2b",
+   "type": "case",
+   "skill": "chunk",
+   "level": 2,
+   "q": "Instrukcja maszyny: krok 4 „Odłącz zasilanie” trafił do innego kawałka niż kroki 1–3. Bot pomija ten krok. Co poprawić?",
+   "opts": [
+    {
+     "t": "Ciąć tak, żeby cała procedura była w jednym kawałku",
+     "ok": true
+    },
+    {
+     "t": "Dać wyższe top-k, żeby trafiało więcej kawałków",
+     "why": "Może przypadkiem pomóc, ale nie gwarantuje, że oba kawałki trafią razem. Problem jest w cięciu."
+    },
+    {
+     "t": "Dopisać w prompcie, żeby bot nie pomijał kroków",
+     "why": "Bot nie pominie tego, czego nie widzi. Kroku 4 po prostu nie było w prompcie."
+    }
+   ],
+   "a": "Ta sama zasada co przy urlopach: cięcie nie może rozrywać jednej myśli. Listy kroków i tabele tnie się w całości albo z zakładką.",
+   "twinOf": "rag-chunk-2"
+  },
+  {
    "id": "rag-chunk-3",
    "type": "vs",
    "skill": "chunk",
@@ -228,6 +315,28 @@
     }
    ],
    "a": "Struktura dokumentu to darmowa wskazówka, gdzie kończy się jedna myśl. Tytuł sekcji w kawałku pomaga i wyszukiwarce, i modelowi."
+  },
+  {
+   "id": "rag-dl-2",
+   "type": "why",
+   "skill": "chunk",
+   "level": 2,
+   "q": "Dlaczego dopisanie tytułu sekcji do każdego kawałka poprawia wyszukiwanie?",
+   "opts": [
+    {
+     "t": "Kawałek bez tytułu często nie mówi, czego dotyczy",
+     "ok": true
+    },
+    {
+     "t": "Dłuższe kawałki zawsze wypadają wyżej w wynikach",
+     "why": "Długość nie podnosi wyniku. Liczy się, czy tekst pasuje znaczeniem do pytania."
+    },
+    {
+     "t": "Baza wektorowa indeksuje głównie nagłówki",
+     "why": "Indeksuje cały tekst kawałka. Tytuł po prostu dodaje brakujący kontekst."
+    }
+   ],
+   "a": "„Przysługuje 26 dni” nic nie znaczy bez „Urlop wypoczynkowy”. Tytuł daje kontekst, którego wyszukiwarka i model inaczej by nie mieli."
   },
   {
    "id": "rag-chunk-4",
@@ -281,6 +390,29 @@
    "a": "Embeddingi łapią sens, ale słabo radzą sobie z dokładnymi ciągami: kody, numery, nazwiska. Hybrid search łączy wektory z klasycznym wyszukiwaniem po słowach."
   },
   {
+   "id": "rag-retr-1b",
+   "type": "case",
+   "skill": "retr",
+   "level": 2,
+   "q": "Pracownicy szukają po numerach norm, np. „PN-EN 60204-1”. RAG zwraca normy o podobnej tematyce, ale z innym numerem. Co pomoże?",
+   "opts": [
+    {
+     "t": "Dodanie wyszukiwania po słowach (hybrid search)",
+     "ok": true
+    },
+    {
+     "t": "Większy model embeddingów, który lepiej rozumie",
+     "why": "Każdy model embeddingów łapie sens, a nie dokładne ciągi znaków. Numer normy to właśnie taki ciąg."
+    },
+    {
+     "t": "Krótsze kawałki, żeby numer bardziej się liczył",
+     "why": "Krótsze kawałki nie sprawią, że embedding odróżni 60204-1 od 60204-32."
+    }
+   ],
+   "a": "Kody, numery, nazwiska, symbole: to zadanie dla wyszukiwania po słowach. Hybrid search łączy je z wyszukiwaniem po sensie.",
+   "twinOf": "rag-retr-1"
+  },
+  {
    "id": "rag-retr-2",
    "type": "guess",
    "skill": "retr",
@@ -326,6 +458,29 @@
    "a": "Przed wyszukiwaniem poproś model, żeby z historii rozmowy przepisał pytanie na samodzielne, np. „Ile urlopu przysługuje na umowie zleceniu?”."
   },
   {
+   "id": "rag-retr-3b",
+   "type": "case",
+   "skill": "retr",
+   "level": 3,
+   "q": "Użytkownik pyta o urlop, a potem pisze: „a dla zleceniobiorców?”. Wyszukiwanie zwraca przypadkowe fragmenty. Co dodać?",
+   "opts": [
+    {
+     "t": "Przepisanie pytania z historią przed wyszukaniem",
+     "ok": true
+    },
+    {
+     "t": "Większe top-k, żeby coś na pewno trafiło",
+     "why": "Więcej przypadkowych fragmentów to nadal przypadkowe fragmenty. Problemem jest pytanie bez kontekstu."
+    },
+    {
+     "t": "Reranker, który lepiej ułoży wyniki",
+     "why": "Reranker ułoży wyniki, ale dla „a dla zleceniobiorców?” nadal nie wie, że chodzi o urlop."
+    }
+   ],
+   "a": "Model najpierw zamienia „a dla zleceniobiorców?” na „Ile urlopu przysługuje zleceniobiorcom?” i dopiero tym pytaniem się szuka.",
+   "twinOf": "rag-retr-3"
+  },
+  {
    "id": "rag-gen-b",
    "type": "bridge",
    "skill": "gen",
@@ -362,6 +517,29 @@
    "a": "Model z natury chce pomóc i odpowiedzieć. Trzeba mu dać zgodę i sposób na „nie wiem”, a potem sprawdzić to w testach."
   },
   {
+   "id": "rag-gen-1b",
+   "type": "case",
+   "skill": "gen",
+   "level": 2,
+   "q": "Pytanie o koszty delegacji, a w bazie są tylko dokumenty o urlopach. Bot i tak podaje kwoty diet. Co poprawić w prompcie?",
+   "opts": [
+    {
+     "t": "Instrukcję, że bez źródła ma powiedzieć „nie wiem”",
+     "ok": true
+    },
+    {
+     "t": "Obniżyć temperaturę, żeby nie wymyślał kwot",
+     "why": "Może wtedy pewnie podawać ciągle te same wymyślone kwoty. Brakuje mu zgody na „nie wiem”."
+    },
+    {
+     "t": "Zwiększyć top-k, żeby znalazł coś o delegacjach",
+     "why": "Czego nie ma w bazie, tego nie znajdzie przy żadnym top-k. Bot musi umieć to przyznać."
+    }
+   ],
+   "a": "Ta sama zasada co wcześniej: model chce pomóc, więc odpowiada z głowy. Instrukcja i test na pytaniach spoza bazy (a docelowo: regulamin delegacji w bazie).",
+   "twinOf": "rag-gen-1"
+  },
+  {
    "id": "rag-gen-2",
    "type": "vs",
    "skill": "gen",
@@ -378,6 +556,28 @@
     }
    ],
    "a": "Cytowania budują zaufanie i pozwalają szybko wyłapać halucynację. Dlatego fragmenty w prompcie oznacza się numerem albo nazwą źródła."
+  },
+  {
+   "id": "rag-dl-3",
+   "type": "why",
+   "skill": "gen",
+   "level": 3,
+   "q": "Dlaczego fragmenty w prompcie RAG numeruje się albo podpisuje źródłem?",
+   "opts": [
+    {
+     "t": "Żeby model mógł wskazać, skąd wziął odpowiedź",
+     "ok": true
+    },
+    {
+     "t": "Żeby model czytał je w ustalonej kolejności",
+     "why": "Kolejność jest i bez numerów. Numery są po to, żeby dało się na nie powołać."
+    },
+    {
+     "t": "Bo bez numerów API odrzuci długi prompt",
+     "why": "API nie sprawdza numeracji. Odrzuca tylko prompt dłuższy niż okno kontekstu."
+    }
+   ],
+   "a": "Model odpowiada „według [2]”, a Ty pokazujesz użytkownikowi źródło. Łatwo też wyłapać zmyślenie: jeśli [2] tego nie mówi, coś jest nie tak."
   },
   {
    "id": "rag-dbg-b",
@@ -414,6 +614,29 @@
     }
    ],
    "a": "Zaloguj pytanie, zwrócone kawałki i ich wyniki podobieństwa. W takich zgłoszeniach najczęściej dobry fragment po prostu nie wszedł do top-k."
+  },
+  {
+   "id": "rag-dbg-1b",
+   "type": "case",
+   "skill": "debug",
+   "level": 1,
+   "q": "Bot mówi, że nie ma informacji o parkingu firmowym, a regulamin parkingu jest w bazie. Pierwszy krok?",
+   "opts": [
+    {
+     "t": "Sprawdzić, jakie kawałki zwróciło wyszukiwanie",
+     "ok": true
+    },
+    {
+     "t": "Przepisać prompt systemowy, żeby był stanowczy",
+     "why": "Najpierw ustal, czy model dostał właściwy tekst. Bez tego poprawiasz na ślepo."
+    },
+    {
+     "t": "Zmienić model odpowiedzi na mocniejszy",
+     "why": "Mocniejszy model nie pomoże, jeśli regulamin w ogóle nie trafił do promptu."
+    }
+   ],
+   "a": "Ta sama kolejność co zawsze: najpierw czy dobre fragmenty trafiły do promptu (wyszukiwanie), dopiero potem prompt i model (generowanie).",
+   "twinOf": "rag-dbg-1"
   },
   {
    "id": "rag-dbg-2",
@@ -483,6 +706,29 @@
    "a": "Usuwaj albo oznaczaj stare wersje. Dodawaj do kawałków metadane (data, wersja), po których da się filtrować wyszukiwanie."
   },
   {
+   "id": "rag-dbg-4b",
+   "type": "case",
+   "skill": "debug",
+   "level": 3,
+   "q": "Bot podaje dwa różne terminy zgłaszania nadgodzin: raz jeden, raz drugi. Co najpewniej leży w bazie?",
+   "opts": [
+    {
+     "t": "Dwie wersje tego samego dokumentu",
+     "ok": true
+    },
+    {
+     "t": "Za dużo dokumentów o nadgodzinach",
+     "why": "Wiele dokumentów nie szkodzi, jeśli są spójne. Dwa różne terminy wskazują na sprzeczne wersje."
+    },
+    {
+     "t": "Uszkodzony indeks bazy wektorowej",
+     "why": "Uszkodzony indeks dawałby błędy albo bzdury, a nie dwie sensowne, sprzeczne odpowiedzi."
+    }
+   ],
+   "a": "Ten sam problem co ze starym regulaminem. Usuwaj stare wersje albo filtruj po dacie i wersji zapisanej w metadanych.",
+   "twinOf": "rag-dbg-4"
+  },
+  {
    "id": "rag-eval-b",
    "type": "bridge",
    "skill": "eval",
@@ -530,5 +776,6 @@
    ],
    "a": "To **LLM-as-judge**. Sędzia też się myli, dlatego co jakiś czas porównujesz jego oceny ze swoimi na małej próbce."
   }
- ]
+ ],
+ "goal": "ustalisz, czy zła odpowiedź RAG to wina wyszukiwania, czy generowania, i wiesz, co poprawić."
 }

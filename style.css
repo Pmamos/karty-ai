@@ -186,3 +186,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .expl:not([hidden]), .sheet:not([hidden]), .sheet:not([hidden]) .sheet-panel { animation: none; }
   .opt:active, .go:active, .big-btn:active, .react button:active { transform: none; }
 }
+
+/* Powtórka: najpierw pytanie, opcje po tapnięciu */
+.think .opts, .think .idk { display: none; }
+.think-hint { margin: 0; color: var(--muted); font-size: 15px; }
+.reveal { align-self: stretch; padding: 14px; border-radius: 12px; border: 1px dashed var(--accent); background: none;
+  color: var(--accent); font-weight: 600; min-height: 48px; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+.reveal:active { transform: scale(.97); }
+.card:not(.think) .think-hint, .card:not(.think) .reveal { display: none; }
+.goal { margin: 0; font-size: 15px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { .reveal:active { transform: none; } }

@@ -1,0 +1,286 @@
+{
+ "id": "diag",
+ "title": "Diagnoza: co tu nie działa?",
+ "short": "Diagnoza",
+ "why": "objaw z pracy, a Ty wskazujesz przyczynę z obu wątków",
+ "goal": "po samym objawie wskażesz, która część aplikacji z LLM zawodzi.",
+ "skills": [
+  {
+   "id": "model",
+   "text": "Rozpoznajesz problemy po stronie modelu: okno kontekstu, limity, losowość, format, injection"
+  },
+  {
+   "id": "data",
+   "text": "Rozpoznajesz problemy po stronie wyszukiwania i danych: wersje, kody, skany, pytania bez kontekstu, źródła"
+  }
+ ],
+ "cards": [
+  {
+   "id": "diag-intro",
+   "type": "intro",
+   "skill": "model",
+   "level": 1,
+   "t": "Tu dostajesz objaw, a przyczynę wybierasz z obu wątków naraz. Mieszanie tematów wydaje się trudniejsze, ale właśnie dlatego uczy rozróżniać. Więcej pomyłek na start to normalne."
+  },
+  {
+   "id": "diag-1",
+   "type": "case",
+   "skill": "model",
+   "level": 1,
+   "q": "Bot po godzinie rozmowy myli imię klienta, które ten podał na samym początku.",
+   "opts": [
+    {
+     "t": "Ucięta historia (okno kontekstu)",
+     "ok": true
+    },
+    {
+     "t": "Złe cięcie dokumentów (chunking)",
+     "why": "Imię klienta pochodzi z rozmowy, nie z dokumentów w bazie."
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "max_tokens ucina odpowiedź, a tu odpowiedź jest pełna, tylko z błędem."
+    },
+    {
+     "t": "Za wysoka temperatura",
+     "why": "Losowość nie usuwa imienia z rozmowy. Imię zniknęło z tego, co model widzi."
+    }
+   ],
+   "a": "Pamięć rozmowy to historia doklejana do każdego wywołania. Gdy przestaje się mieścić, ginie początek."
+  },
+  {
+   "id": "diag-2",
+   "type": "case",
+   "skill": "data",
+   "level": 1,
+   "q": "Bot odpowiada płynnie, ale cytuje paragraf z regulaminu sprzed roku.",
+   "opts": [
+    {
+     "t": "Stara wersja dokumentu w bazie",
+     "ok": true
+    },
+    {
+     "t": "Data graniczna treningu modelu",
+     "why": "Wewnętrznego regulaminu nie było w treningu. Treść przyszła z Waszej bazy."
+    },
+    {
+     "t": "Za wysoka temperatura",
+     "why": "Temperatura nie zamienia nowej wersji na starą. Stary tekst musiał trafić do promptu."
+    },
+    {
+     "t": "Za małe okno kontekstu",
+     "why": "Okno ogranicza ilość tekstu, a nie to, z której wersji pochodzi."
+    }
+   ],
+   "a": "Firmowa treść w odpowiedzi RAG zawsze przychodzi z bazy. Stare wersje usuwaj albo filtruj po dacie."
+  },
+  {
+   "id": "diag-3",
+   "type": "case",
+   "skill": "model",
+   "level": 1,
+   "q": "Wygenerowany JSON co jakiś czas kończy się w połowie i parser zgłasza błąd.",
+   "opts": [
+    {
+     "t": "Limit max_tokens",
+     "ok": true
+    },
+    {
+     "t": "Zmyślenie modelu (halucynacja)",
+     "why": "Zmyślenie dałoby błędną treść, a nie tekst ucięty w połowie."
+    },
+    {
+     "t": "Puste wyniki wyszukiwania",
+     "why": "Brak wyników zmieniłby treść odpowiedzi, a nie uciął ją w połowie."
+    },
+    {
+     "t": "Za długie kawałki dokumentów",
+     "why": "Długość kawałków wpływa na prompt, a nie na to, gdzie kończy się odpowiedź."
+    }
+   ],
+   "a": "Ucięcie w połowie to limit długości odpowiedzi. Sprawdź stop_reason (lub finish_reason)."
+  },
+  {
+   "id": "diag-4",
+   "type": "case",
+   "skill": "data",
+   "level": 2,
+   "q": "Pytania o część „ZX-201” zwracają opisy podobnych części o innych kodach.",
+   "opts": [
+    {
+     "t": "Brak wyszukiwania po słowach",
+     "ok": true
+    },
+    {
+     "t": "Za wysoka temperatura modelu",
+     "why": "Złe części trafiły do promptu już z wyszukiwania. Model tylko je opisał."
+    },
+    {
+     "t": "Za małe okno kontekstu",
+     "why": "Okno nie wybiera, które części trafią do promptu. Robi to wyszukiwanie."
+    },
+    {
+     "t": "Model zna stary katalog z treningu",
+     "why": "Opisy pochodzą z Twojej bazy, a nie z treningu. Problem jest w tym, co znalazło wyszukiwanie."
+    }
+   ],
+   "a": "Embeddingi łapią sens, a nie dokładne kody. Do kodów, numerów i nazwisk potrzebne jest wyszukiwanie po słowach (hybrid)."
+  },
+  {
+   "id": "diag-5",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Ten sam prompt do ekstrakcji raz zwraca datę „2024-03-01”, a raz „1 marca 2024”.",
+   "opts": [
+    {
+     "t": "Brak wymuszonego formatu",
+     "ok": true
+    },
+    {
+     "t": "Ucięta historia rozmowy",
+     "why": "Każda ekstrakcja to osobne wywołanie z tym samym promptem. Historii tu nie ma."
+    },
+    {
+     "t": "Złe cięcie dokumentów",
+     "why": "Data jest ta sama, różni się tylko zapis. To sprawa formatu odpowiedzi."
+    },
+    {
+     "t": "Data graniczna treningu",
+     "why": "Model zna oba zapisy dat. Wybiera raz jeden, raz drugi, bo nic go nie wiąże."
+    }
+   ],
+   "a": "Gdy format musi być stały, wymuś go: structured output ze schematem (np. data jako RRRR-MM-DD) i niska temperatura."
+  },
+  {
+   "id": "diag-6",
+   "type": "case",
+   "skill": "data",
+   "level": 2,
+   "q": "Bot w ogóle nie zna treści 200 zeskanowanych faktur, choć „są w bazie”.",
+   "opts": [
+    {
+     "t": "Skany bez wyciągniętego tekstu",
+     "ok": true
+    },
+    {
+     "t": "Za małe okno kontekstu",
+     "why": "Gdyby tekst był w bazie, choć część faktur by się znajdowała. „W ogóle” wskazuje na pusty tekst."
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "Ten limit dotyczy długości odpowiedzi, a nie tego, co jest w bazie."
+    },
+    {
+     "t": "Zbyt ogólne pytania użytkowników",
+     "why": "Nawet ogólne pytania czasem trafiałyby w faktury, gdyby był w nich tekst."
+    }
+   ],
+   "a": "Skan to obrazek. Bez OCR do bazy trafia pusty albo śmieciowy tekst. Zawsze podejrzyj, co naprawdę zapisało się w bazie."
+  },
+  {
+   "id": "diag-7",
+   "type": "case",
+   "skill": "model",
+   "level": 3,
+   "q": "Agent czytający maile wysłał komuś dane, bo tak „kazał” jeden z maili.",
+   "opts": [
+    {
+     "t": "Prompt injection w danych",
+     "ok": true
+    },
+    {
+     "t": "Zmyślenie modelu (halucynacja)",
+     "why": "Model niczego nie zmyślił. Wykonał polecenie, które przyszło w treści maila."
+    },
+    {
+     "t": "Za wysoka temperatura",
+     "why": "Losowość nie sprawia, że model słucha poleceń z maili. Dane i instrukcje to dla niego ten sam tekst."
+    },
+    {
+     "t": "Złe wyniki wyszukiwania",
+     "why": "Mail był właściwy. Problem w tym, że model potraktował jego treść jak polecenie."
+    }
+   ],
+   "a": "Polecenia ukryte w danych to prompt injection. Agent z dostępem do wysyłki potrzebuje ograniczeń i zgody człowieka na ryzykowne akcje."
+  },
+  {
+   "id": "diag-8",
+   "type": "case",
+   "skill": "data",
+   "level": 3,
+   "q": "Po pytaniu „a w drugim oddziale?” bot odpowiada o czymś zupełnie innym.",
+   "opts": [
+    {
+     "t": "Pytanie bez kontekstu w wyszukiwaniu",
+     "ok": true
+    },
+    {
+     "t": "Za niska temperatura",
+     "why": "Temperatura nie zmienia tego, co znalazło wyszukiwanie. Przypadkowe fragmenty to skutek pytania bez kontekstu."
+    },
+    {
+     "t": "Za długie kawałki dokumentów w bazie",
+     "why": "Długość kawałków nie wyjaśnia, czemu temat jest zupełnie inny. Wyszukiwarka nie wiedziała, czego szukać."
+    },
+    {
+     "t": "Data graniczna treningu modelu",
+     "why": "Pytanie dotyczy Waszych danych, a nie wiedzy z treningu."
+    }
+   ],
+   "a": "Przed wyszukiwaniem przepisz pytanie z historią na samodzielne, np. „Ile dni urlopu przysługuje w oddziale w Gdańsku?”."
+  },
+  {
+   "id": "diag-9",
+   "type": "case",
+   "skill": "model",
+   "level": 2,
+   "q": "Rachunek za API wzrósł 5 razy, choć liczba użytkowników się nie zmieniła.",
+   "opts": [
+    {
+     "t": "Rosnące wejście (historia, fragmenty)",
+     "ok": true
+    },
+    {
+     "t": "Za wysoka temperatura odpowiedzi",
+     "why": "Temperatura nie zmienia ceny ani liczby tokenów."
+    },
+    {
+     "t": "Za drogi model embeddingów do bazy",
+     "why": "Embeddingi liczy się raz dla dokumentów i krótko dla pytań. Rzadko odpowiadają za taki skok."
+    },
+    {
+     "t": "Za niski limit max_tokens",
+     "why": "Niski limit raczej obniża koszt, bo ucina odpowiedzi."
+    }
+   ],
+   "a": "Koszt to tokeny. Najczęściej winna jest rosnąca historia albo za dużo fragmentów w każdym pytaniu. Sprawdź liczbę tokenów wejścia w logach."
+  },
+  {
+   "id": "diag-10",
+   "type": "case",
+   "skill": "data",
+   "level": 2,
+   "q": "Bot odpowiada poprawnie, ale nie da się sprawdzić, skąd to wie, i zespół mu nie ufa.",
+   "opts": [
+    {
+     "t": "Brak cytowania źródeł",
+     "ok": true
+    },
+    {
+     "t": "Za małe top-k",
+     "why": "Odpowiedzi są poprawne, więc fragmenty trafiają. Brakuje tylko wskazania, skąd pochodzą."
+    },
+    {
+     "t": "Za niska temperatura",
+     "why": "Temperatura nie ma związku z pokazywaniem źródeł."
+    },
+    {
+     "t": "Stara wersja modelu",
+     "why": "Nowszy model też nie pokaże źródeł, jeśli prompt ich nie oznacza i nie każe ich cytować."
+    }
+   ],
+   "a": "Numeruj fragmenty w prompcie i każ modelowi wskazywać [1], [2]. Użytkownik widzi źródło, a Ty łatwo wyłapujesz zmyślenia."
+  }
+ ]
+}

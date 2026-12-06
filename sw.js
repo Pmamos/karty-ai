@@ -1,6 +1,6 @@
 // Offline: działa bez internetu po pierwszym otwarciu (np. w autobusie).
-const CACHE = 'karty-v4';
-const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json', 'cards/llm.json', 'cards/rag.json'];
+const CACHE = 'karty-v5';
+const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json', 'cards/llm.json', 'cards/rag.json', 'cards/diag.json'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

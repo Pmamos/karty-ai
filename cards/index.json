@@ -1,1 +1,1 @@
-{ "threads": ["llm", "rag"] }
+{"threads": ["llm", "rag", "diag"]}

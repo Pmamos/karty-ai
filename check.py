@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).parent / "cards"
 LIMITS = {"q": 200, "t": 260, "opt": 95, "why": 170, "a": 260}
 WORST_AFTER_ANSWER = 640   # pytanie + dobra + zła odpowiedź + „dlaczego kusiło” + wyjaśnienie
-TYPES = {"intro", "bridge", "guess", "case", "vs"}
+TYPES = {"intro", "bridge", "guess", "case", "vs", "why"}
 # Poprawna odpowiedź nie może się zdradzać długością (hinge-question-designer: „najdłuższa zwykle jest dobra”)
 OK_MAX_RATIO = 1.2      # poprawna najwyżej o 20% dłuższa od najdłuższej złej
 OK_MIN_RATIO = 0.5      # i nie dwa razy krótsza od najkrótszej złej
@@ -22,6 +22,8 @@ index = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))
 for th_id in index["threads"]:
     th = json.loads((ROOT / f"{th_id}.json").read_text(encoding="utf-8"))
     skills = {s["id"] for s in th["skills"]}
+    if not th.get("goal"):
+        warns.append(f"{th_id}: brak celu wątku (goal)")
     used_skills = set()
     by_id = {c["id"]: c for c in th["cards"]}
     for c in th["cards"]:
@@ -38,6 +40,12 @@ for th_id in index["threads"]:
         used_skills.add(c.get("skill"))
         if c.get("level") not in (1, 2, 3):
             errors.append(f"{where}: level musi być 1–3")
+        if "twinOf" in c:
+            base = by_id.get(c["twinOf"])
+            if not base or base.get("type") in ("intro", "bridge") or "twinOf" in base:
+                errors.append(f"{where}: twinOf musi wskazywać kartę-pytanie z tego wątku (nie bliźniaka)")
+            elif base.get("skill") != c.get("skill"):
+                errors.append(f"{where}: bliźniak musi mieć tę samą umiejętność co {c['twinOf']}")
         if "bridge" in c and by_id.get(c["bridge"], {}).get("type") != "bridge":
             errors.append(f"{where}: bridge wskazuje na {c['bridge']}, który nie jest kartą-pomostem")
         if c["type"] in ("intro", "bridge"):

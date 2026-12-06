@@ -3,7 +3,7 @@
 // przewijasz ile chcesz, jeden wątek + co 4. karta powtórka, reakcje na każdej karcie, logi do wysłania.
 'use strict';
 
-const VERSION = 1;
+const VERSION = 2;
 const KEY = 'karty-state-v1';
 const LOGKEY = 'karty-log-v1';
 const MAX_EVENTS = 20000;
@@ -13,8 +13,8 @@ const FAST_MS = 20000;         // „szybka” dobra odpowiedź – liczy się d
 const SESSION_GAP = 10 * 60e3; // przerwa dłuższa niż to = nowa sesja
 const DAY = 864e5;
 const BOX_DELAY = [0, 10 * 60e3, 1 * DAY, 3 * DAY, 8 * DAY, 21 * DAY];
-const QUESTION = new Set(['guess', 'case', 'vs']);
-const TYPE_LABEL = { intro: 'Nowy wątek', bridge: 'Nowa myśl', guess: 'Zgadnij, zanim zobaczysz', case: 'Sytuacja z pracy', vs: 'A czy B?' };
+const QUESTION = new Set(['guess', 'case', 'vs', 'why']);
+const TYPE_LABEL = { intro: 'Nowy wątek', bridge: 'Nowa myśl', guess: 'Zgadnij, zanim zobaczysz', case: 'Sytuacja z pracy', vs: 'A czy B?', why: 'Dlaczego?' };
 const REACTIONS = [
   ['confused', '🤔', 'Nie rozumiem'],
   ['bored', '😴', 'Nudne'],
@@ -25,9 +25,11 @@ const REACTIONS = [
 // ───────── dane ─────────
 let THREADS = [];               // [{id,title,short,why,skills,cards}]
 const CARDS = new Map();        // id -> card (z polem thread)
+const TWINS = new Map();        // id karty bazowej -> [id bliźniaków]: ta sama zasada, inna sytuacja
+const B = id => CARDS.get(id)?.twinOf || id;   // karta bazowa (harmonogram powtórek jest wspólny dla rodziny)
 
 // ───────── stan (localStorage) ─────────
-const fresh = () => ({ v: VERSION, thread: null, counter: 0, streak: 0, cards: {}, pending: [], recent: [], stars: [], sentAt: 0, lastSeenAt: 0 });
+const fresh = () => ({ v: VERSION, thread: null, counter: 0, streak: 0, cards: {}, pending: [], recent: [], stars: [], sentAt: 0, lastSeenAt: 0, comebacks: 0, warmup: 0 });
 let S = load(KEY, fresh());
 let LOG = load(LOGKEY, []);
 function load(k, def) { try { return JSON.parse(localStorage.getItem(k)) || def; } catch { return def; } }
@@ -53,6 +55,15 @@ function toast(msg) {
   const el = $('#toast');
   el.textContent = msg; el.classList.add('show'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('show'), 1800);
 }
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+// W powtórce pokazujemy tego członka rodziny (baza + bliźniaki), którego widziałeś najrzadziej:
+// pierwsza powtórka to zwykle bliźniak, czyli ta sama zasada w nowej sytuacji (transfer, a nie pamięć odpowiedzi).
+function variantFor(base) {
+  const fam = [base, ...(TWINS.get(base) || [])];
+  const last = S.recent[S.recent.length - 1];
+  const pool = fam.length > 1 ? fam.filter(id => id !== last) : fam;
+  return pool.reduce((best, id) => (cs(id).n <= cs(best).n ? id : best), pool[0]);
+}
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 // ───────── wybór następnej karty (czysta funkcja: nic nie zmienia) ─────────
@@ -62,11 +73,16 @@ function pick() {
   if (S.forced && CARDS.has(S.forced)) return { id: S.forced, why: 'bridge' };
   // 2. karta z błędem wraca po kilku kartach
   const p = S.pending.find(x => x.at <= S.counter && CARDS.has(x.id));
-  if (p) return { id: p.id, why: 'retry' };
+  if (p) return { id: variantFor(p.id), why: 'retry', base: p.id };
+  // 2b. powrót po kilku dniach przerwy: na rozgrzewkę kilka powtórek (bez wyrzutów, bez serii)
+  if (S.warmup > 0) {
+    const r = dueReviews(now)[0];
+    if (r) return { id: variantFor(r), why: 'review', base: r };
+  }
   // 3. co N-ta karta: powtórka z tych, które czekają
   if (S.counter % REVIEW_EVERY === REVIEW_EVERY - 1) {
     const r = dueReviews(now)[0];
-    if (r) return { id: r, why: 'review' };
+    if (r) return { id: variantFor(r), why: 'review', base: r };
   }
   // 4. kolejna nowa karta w bieżącym wątku (z pomijaniem łatwych, gdy idzie dobrze)
   const n = nextNew(S.thread);
@@ -78,16 +94,17 @@ function pick() {
   }
   // 6. nic nowego i nic nie czeka: raz pokazujemy „koniec nowych”, potem powtórki na zapas
   const due = dueReviews(now)[0];
-  if (due) return { id: due, why: 'review' };
+  if (due) return { id: variantFor(due), why: 'review', base: due };
   if (!endShown) return { id: '__end', why: 'end' };
   const r = dueReviews(Infinity)[0];
-  if (r) return { id: r, why: 'extra' };
+  if (r) return { id: variantFor(r), why: 'extra', base: r };
   return { id: '__end', why: 'end' };
 }
 function nextNew(threadId) {
   const t = threadOf(threadId); if (!t) return null;
   const skipped = [];
   for (const c of t.cards) {
+    if (c.twinOf) continue;   // bliźniaki pojawiają się tylko w powtórkach
     const st = cs(c.id);
     // pytanie pokazane, ale apka zamknięta przed odpowiedzią (box 0) wraca jako nowe
     if (st.seen && (!isQ(c) || st.answered || st.box > 0)) continue;
@@ -98,9 +115,9 @@ function nextNew(threadId) {
   return null;
 }
 function dueReviews(now) {
-  const recent = new Set(S.recent.slice(-8));
+  const recent = new Set(S.recent.slice(-8).map(B));
   return [...CARDS.values()]
-    .filter(c => isQ(c) && !recent.has(c.id))
+    .filter(c => isQ(c) && !c.twinOf && !recent.has(c.id))
     .map(c => [c, S.cards[c.id]])
     .filter(([c, st]) => st && st.seen && st.box > 0 && st.box < 5 && st.due <= now && !(st.bored && st.last === 1))
     .sort((a, b) => a[1].box - b[1].box || a[1].due - b[1].due)
@@ -116,35 +133,43 @@ function commit(p) {
   }
   if (p.why === 'bridge') S.forced = null;
   if (p.id === '__end') endShown = true;
-  if (p.why === 'retry') S.pending = S.pending.filter(x => x.id !== p.id);
+  if (p.why === 'retry') S.pending = S.pending.filter(x => x.id !== B(p.id));
+  if (p.why === 'review' && S.warmup > 0) S.warmup--;
   S.counter++;
   S.recent.push(p.id); if (S.recent.length > 30) S.recent.shift();
   if (p.id !== '__end') {
     const st = cs(p.id); st.n++; if (!st.seen) st.seen = Date.now();
   }
-  log('show', { c: p.id, why: p.why, th: S.thread });
+  log('show', { c: p.id, why: p.why, th: S.thread, ...(B(p.id) !== p.id ? { b: B(p.id) } : {}) });
+  setThreadName();
   save();
 }
 
 // ───────── odpowiedź i reakcje ─────────
 function answer(card, el, chosen, ms) {
   const ok = chosen >= 0 && card.opts[chosen].ok;
-  const st = cs(card.id);
+  const base = B(card.id), st = cs(base), sv = cs(card.id);
   const firstTry = !st.answered;
   st.answered = (st.answered || 0) + 1;
-  st.last = ok ? 1 : 0;
+  if (sv !== st) sv.answered = (sv.answered || 0) + 1;
+  st.last = ok ? 1 : 0; sv.last = st.last;
   if (ok) {
     st.ok++;
+    if (sv !== st) sv.ok = (sv.ok || 0) + 1;
+    const d = today(); sv.okDays = [...new Set([...(sv.okDays || []), d])].slice(-6);
     st.box = Math.min(5, Math.max(st.box + 1, firstTry ? 2 : 1));
-    S.pending = S.pending.filter(x => x.id !== card.id);
+    S.pending = S.pending.filter(x => x.id !== base);
     S.streak = ms < FAST_MS ? S.streak + 1 : S.streak;
   } else {
     st.bad++; st.box = 1; S.streak = 0;
-    S.pending = S.pending.filter(x => x.id !== card.id).concat({ id: card.id, at: S.counter + RETRY_AFTER });
+    S.pending = S.pending.filter(x => x.id !== base).concat({ id: base, at: S.counter + RETRY_AFTER });
     queueBridge(card);
   }
   st.due = Date.now() + BOX_DELAY[st.box];
-  log('answer', { c: card.id, o: chosen, ok: ok ? 1 : 0, ms, box: st.box, rev: el.dataset.why !== 'new' ? 1 : 0 });
+  // pos = miejsce klikniętej odpowiedzi na ekranie (0 = pierwsza): czy nie klikasz z przyzwyczajenia w to samo miejsce
+  const pos = chosen < 0 ? -1 : (el._order || []).indexOf(chosen);
+  log('answer', { c: card.id, ...(base !== card.id ? { b: base } : {}), o: chosen, pos, ok: ok ? 1 : 0, ms,
+    ...(el._revealAt ? { think: el._revealAt - el._shownAt } : {}), box: st.box, rev: el.dataset.why !== 'new' ? 1 : 0 });
   save();
   refreshAhead();
   return ok;
@@ -154,7 +179,7 @@ function queueBridge(card) {
   if (b && !S.recent.slice(-3).includes(b)) S.forced = b;
 }
 function react(card, el, kind, btn) {
-  const st = cs(card.id);
+  const st = cs(B(card.id));
   const on = !btn.classList.contains('on');
   btn.classList.toggle('on', on); btn.setAttribute('aria-pressed', on);
   log('react', { c: card.id, r: kind, on: on ? 1 : 0 });
@@ -163,7 +188,7 @@ function react(card, el, kind, btn) {
   if (kind === 'bored') { st.bored = 1; toast('Dzięki, ta karta pójdzie do poprawki'); }
   if (kind === 'confused') {
     st.confused = (st.confused || 0) + 1;
-    if (isQ(card)) { st.box = 1; st.due = Date.now() + BOX_DELAY[1]; S.pending = S.pending.filter(x => x.id !== card.id).concat({ id: card.id, at: S.counter + RETRY_AFTER }); }
+    if (isQ(card)) { st.box = 1; st.due = Date.now() + BOX_DELAY[1]; S.pending = S.pending.filter(x => x.id !== B(card.id)).concat({ id: B(card.id), at: S.counter + RETRY_AFTER }); }
     queueBridge(card); S.streak = 0;
     toast('Wróci za chwilę, a ja ją przepiszę');
   }
@@ -174,7 +199,7 @@ function react(card, el, kind, btn) {
     for (const c of t.cards) if (c.skill === card.skill && c.level < (card.level || 1) && !cs(c.id).seen && c.id !== card.id) {
       Object.assign(cs(c.id), { seen: Date.now(), box: 3, due: Date.now() + BOX_DELAY[3] }); log('autoskip', { c: c.id, by: 'known' });
     }
-    S.pending = S.pending.filter(x => x.id !== card.id);
+    S.pending = S.pending.filter(x => x.id !== B(card.id));
     toast('OK, rzadziej to zobaczysz');
   }
   save(); refreshAhead();
@@ -206,12 +231,17 @@ function renderCard(p) {
   let body = '';
   if (c.type === 'intro' || c.type === 'bridge') {
     body = `${c.type === 'intro' ? `<p class="q">${fmt(t.title)}</p>` : ''}<p class="txt">${fmt(c.t)}</p>
+      ${c.type === 'intro' && t.goal ? `<p class="goal"><b>Cel:</b> ${fmt(t.goal)}</p>` : ''}
       ${c.fig ? `<div class="fig">${c.fig.map((n, i) => `${i ? '<span class="ar">→</span>' : ''}<span class="n">${esc(n)}</span>`).join('')}</div>` : ''}
       <button class="go">Jasne, dalej ↓</button>`;
   } else {
     const order = shuffle(c.opts.map((o, i) => i));
     el._order = order;
+    // Powtórka: najpierw odpowiadasz w głowie, dopiero potem widzisz opcje (przypominanie, nie rozpoznawanie)
+    const think = ['review', 'retry', 'extra'].includes(p.why);
+    if (think) el.classList.add('think');
     body = `<p class="q">${fmt(c.q)}</p>
+      ${think ? `<p class="think-hint">Najpierw odpowiedz sobie w głowie.</p><button class="reveal">Pokaż odpowiedzi</button>` : ''}
       <div class="opts">${order.map((i, k) => `<button class="opt" data-i="${i}"><span class="lt">${c.type === 'vs' ? 'AB'[k] : '•'}</span><span>${fmt(c.opts[i].t)}</span></button>`).join('')}</div>
       <button class="idk">Nie mam pojęcia</button>
       <div class="expl" hidden aria-live="polite"></div>`;
@@ -226,7 +256,8 @@ function renderCard(p) {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.r) return react(c, el, b.dataset.r, b);
     if (b.classList.contains('go')) return goNext(el);
-    if (el.classList.contains('answered')) return;
+    if (b.classList.contains('reveal')) return reveal(el);
+    if (el.classList.contains('answered') || el.classList.contains('think')) return;
     if (b.classList.contains('opt') || b.classList.contains('idk')) {
       const chosen = b.classList.contains('idk') ? -1 : +b.dataset.i;
       const ms = Date.now() - (el._shownAt || Date.now());
@@ -236,6 +267,12 @@ function renderCard(p) {
   });
   void st;
   return el;
+}
+function reveal(el) {
+  if (!el.classList.contains('think')) return;
+  el.classList.remove('think'); el._revealAt = Date.now();
+  log('reveal', { c: el.dataset.id, ms: el._revealAt - (el._shownAt || el._revealAt) });
+  el.querySelector('.opt')?.focus({ preventScroll: true });
 }
 function showResult(c, el, chosen, ok) {
   el.classList.add('answered'); el._answered = true;
@@ -279,6 +316,7 @@ addEventListener('keydown', e => {
   if (!$('#sheet').hidden || e.altKey || e.ctrlKey || e.metaKey || !current) return;
   if (['ArrowDown', 'PageDown', ' ', 'j'].includes(e.key)) { e.preventDefault(); goNext(current); }
   else if (['ArrowUp', 'PageUp', 'k'].includes(e.key)) { e.preventDefault(); goTo(current.previousElementSibling); }
+  else if (e.key === 'Enter' && current.classList.contains('think')) { e.preventDefault(); reveal(current); }
   else if (/^[1-4]$/.test(e.key)) current.querySelectorAll('.opt')[+e.key - 1]?.click();
 });
 
@@ -306,7 +344,7 @@ function leave(el) {
   if (c && isQ(c) && !el._answered && !el._skipLogged) {
     el._skipLogged = true;
     log('skip', { c: c.id, ms });
-    const st = cs(c.id);
+    const st = cs(B(c.id));
     if (!st.box) { st.box = 1; st.due = Date.now() + BOX_DELAY[2]; }
     save();
   } else {
@@ -325,6 +363,12 @@ function trimOld() {   // trzymamy w DOM max ~25 kart za sobą
 
 // ───────── sesje: start, schowanie apki ─────────
 function sessionStart(reason) {
+  const gap = S.lastSeenAt ? Date.now() - S.lastSeenAt : 0;
+  if (gap > 2 * DAY) {   // Ágora: liczymy powroty, nie serie; po przerwie łagodny start od powtórek
+    S.comebacks = (S.comebacks || 0) + 1; S.warmup = 3;
+    log('comeback', { days: Math.round(gap / DAY) });
+    setTimeout(() => toast('Dobrze, że wracasz. Na rozgrzewkę kilka powtórek.'), 600);
+  }
   log('sess', { why: reason, w: innerWidth, h: innerHeight, standalone: matchMedia('(display-mode: standalone)').matches ? 1 : 0 });
 }
 document.addEventListener('visibilitychange', () => {
@@ -332,29 +376,39 @@ document.addEventListener('visibilitychange', () => {
     log('hide', { c: current?.dataset.id, ms: Date.now() - shownAt });
     S.lastSeenAt = Date.now(); saveNow();
   } else {
-    if (Date.now() - (S.lastSeenAt || 0) > SESSION_GAP) sessionStart('return');
+    if (Date.now() - (S.lastSeenAt || 0) > SESSION_GAP) { sessionStart('return'); refreshAhead(); }
     shownAt = Date.now();
   }
 });
 addEventListener('pagehide', () => { S.lastSeenAt = Date.now(); saveNow(); });
 
 // ───────── menu ─────────
-function setThreadName() { const t = threadOf(S.thread); $('#threadName').textContent = t ? t.title : ''; }
+const baseQs = t => t.cards.filter(c => isQ(c) && !c.twinOf);
+function setThreadName() {
+  const t = threadOf(S.thread); if (!t) return;
+  const q = baseQs(t), seen = q.filter(c => S.cards[c.id]?.seen).length;
+  $('#threadName').textContent = `${t.short} · ${seen}/${q.length}`;
+}
+// Opanowanie to nie zero-jedynka: ✓ dopiero po dobrych odpowiedziach na co najmniej 2 różnych kartach
+// (bliźniak się liczy) w co najmniej 2 różnych dniach, i ostatnia odpowiedź w tej umiejętności nie była błędna.
 function skillStatus(t, sk) {
   const qs = t.cards.filter(c => c.skill === sk.id && isQ(c));
-  const sts = qs.map(c => S.cards[c.id] || {});
-  if (qs.length && sts.every(s => s.box >= 3)) return 'done';
-  if (sts.some(s => s.seen)) return 'part';
+  const withOk = qs.filter(c => S.cards[c.id]?.okDays?.length);
+  const days = new Set(withOk.flatMap(c => S.cards[c.id].okDays));
+  const lastWrong = qs.some(c => !c.twinOf && S.cards[c.id]?.last === 0);
+  if (qs.length && withOk.length >= Math.min(2, qs.length) && days.size >= 2 && !lastWrong) return 'done';
+  if (qs.some(c => S.cards[c.id]?.seen)) return 'part';
   return 'no';
 }
 const TABS = {
   umiem() {
-    return `<p class="muted">Umiejętność się odhacza, gdy jej karty przejdą powtórki w kolejnych dniach.</p>` + THREADS.map(t => `<h3>${esc(t.title)}</h3>` +
+    return `<p class="muted">✓ pojawia się, gdy dobrze odpowiesz na co najmniej 2 różnych kartach z danej umiejętności, w 2 różnych dniach.</p>
+      ${S.comebacks ? `<p class="muted">Powroty po przerwie: <b>${S.comebacks}</b>. Liczą się powroty, nie serie dni.</p>` : ''}` + THREADS.map(t => `<h3>${esc(t.title)}</h3>` +
       t.skills.map(sk => { const s = skillStatus(t, sk); return `<div class="skill ${s}"><span class="st">${s === 'done' ? '✓' : s === 'part' ? '◐' : '○'}</span><span>${esc(sk.text)}</span></div>`; }).join('')).join('');
   },
   watki() {
     return `<p class="muted">Domyślnie idziesz po kolei. Możesz przeskoczyć do innego wątku. Powtórki z innych i tak wpadają.</p>` + THREADS.map(t => {
-      const q = t.cards.filter(isQ), seen = q.filter(c => S.cards[c.id]?.seen).length;
+      const q = baseQs(t), seen = q.filter(c => S.cards[c.id]?.seen).length;
       return `<button class="th-btn ${t.id === S.thread ? 'cur' : ''}" data-th="${t.id}">${esc(t.title)}<small>${seen}/${q.length} kart · ${esc(t.why)}</small></button>`;
     }).join('');
   },
@@ -402,11 +456,11 @@ $('#sheetBody').addEventListener('click', e => {
 // ───────── eksport logów ─────────
 function buildExport() {
   const summary = {};
-  for (const [id, st] of Object.entries(S.cards)) summary[id] = { box: st.box, n: st.n, ok: st.ok, bad: st.bad, confused: st.confused || 0, bored: st.bored || 0 };
+  for (const [id, st] of Object.entries(S.cards)) summary[id] = { box: st.box, n: st.n, ok: st.ok, bad: st.bad, confused: st.confused || 0, bored: st.bored || 0, okDays: st.okDays || [] };
   return {
     app: 'karty-ai', version: VERSION, exportedAt: new Date().toISOString(),
     ua: navigator.userAgent, screen: [screen.width, screen.height], thread: S.thread,
-    stars: S.stars, cards: summary, events: LOG
+    stars: S.stars, comebacks: S.comebacks || 0, cards: summary, events: LOG
   };
 }
 async function sendLogs() {
@@ -439,8 +493,9 @@ async function init() {
     return;
   }
   for (const t of THREADS) for (const c of t.cards) { c.thread = t.id; CARDS.set(c.id, c); }
+  for (const c of CARDS.values()) if (c.twinOf) TWINS.set(c.twinOf, [...(TWINS.get(c.twinOf) || []), c.id]);
   if (!threadOf(S.thread)) S.thread = THREADS[0].id;
-  S.pending = S.pending.filter(x => CARDS.has(x.id));
+  S.pending = S.pending.filter(x => CARDS.has(x.id)).map(x => ({ id: B(x.id), at: x.at }));
   // apka zamknięta w trakcie pytania: wracamy dokładnie do niego
   const last = S.recent[S.recent.length - 1], lst = S.cards[last];
   if (last && CARDS.has(last) && isQ(CARDS.get(last)) && lst && !lst.answered && !lst.box) S.recent.pop();
@@ -451,6 +506,6 @@ async function init() {
   appendAhead();
 }
 // Do testów i debugowania z konsoli.
-window.__karty = { get S() { return S; }, get LOG() { return LOG; }, CARDS, pick, renderCard, showResult,
+window.__karty = { get S() { return S; }, get LOG() { return LOG; }, CARDS, TWINS, pick, renderCard, showResult, reveal, skillStatus, get THREADS() { return THREADS; },
   wipe() { S = fresh(); LOG = []; saveNow(); location.reload(); } };
 init();
