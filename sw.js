@@ -1,5 +1,5 @@
 // Offline: działa bez internetu po pierwszym otwarciu (np. w autobusie).
-const CACHE = 'karty-v3';
+const CACHE = 'karty-v4';
 const CORE = ['./', 'index.html', 'style.css', 'app.js', 'icon.svg', 'manifest.webmanifest', 'cards/index.json', 'cards/llm.json', 'cards/rag.json'];
 
 self.addEventListener('install', e => {

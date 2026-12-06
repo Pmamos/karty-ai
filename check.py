@@ -8,10 +8,16 @@ ROOT = Path(__file__).parent / "cards"
 LIMITS = {"q": 200, "t": 260, "opt": 95, "why": 170, "a": 260}
 WORST_AFTER_ANSWER = 640   # pytanie + dobra + zła odpowiedź + „dlaczego kusiło” + wyjaśnienie
 TYPES = {"intro", "bridge", "guess", "case", "vs"}
+# Poprawna odpowiedź nie może się zdradzać długością (hinge-question-designer: „najdłuższa zwykle jest dobra”)
+OK_MAX_RATIO = 1.2      # poprawna najwyżej o 20% dłuższa od najdłuższej złej
+OK_MIN_RATIO = 0.5      # i nie dwa razy krótsza od najkrótszej złej
+OK_LONGEST_SHARE = 0.45 # w ilu pytaniach (najwyżej) poprawna może być najdłuższa
+OK_SHORTEST_SHARE = 0.45 # …i najkrótsza (żeby nie powstał odwrotny wzorzec)
 
 errors, warns = [], []
 ids = set()
 total = 0
+questions = ok_longest = ok_shortest = 0
 index = json.loads((ROOT / "index.json").read_text(encoding="utf-8"))
 for th_id in index["threads"]:
     th = json.loads((ROOT / f"{th_id}.json").read_text(encoding="utf-8"))
@@ -58,6 +64,17 @@ for th_id in index["threads"]:
             if o.get("why") and len(o["why"]) > LIMITS["why"]:
                 errors.append(f"{where}: why {len(o['why'])} > {LIMITS['why']}")
         good = len(oks[0]["t"]) if oks else 0
+        bad_lens = [len(o["t"]) for o in opts if not o.get("ok")]
+        if oks and bad_lens:
+            questions += 1
+            if good > max(bad_lens):
+                ok_longest += 1
+            if good < min(bad_lens):
+                ok_shortest += 1
+            if good > max(bad_lens) * OK_MAX_RATIO:
+                errors.append(f"{where}: poprawna odpowiedź ({good} zn.) wyraźnie dłuższa od złych (max {max(bad_lens)}) – zdradza się długością")
+            if good < min(bad_lens) * OK_MIN_RATIO:
+                errors.append(f"{where}: poprawna odpowiedź ({good} zn.) wyraźnie krótsza od złych (min {min(bad_lens)}) – zdradza się długością")
         worst = max([len(o["t"]) + len(o.get("why", "")) for o in opts if not o.get("ok")] or [0])
         after = len(q) + good + worst + len(a)
         if after > WORST_AFTER_ANSWER:
@@ -66,6 +83,15 @@ for th_id in index["threads"]:
         warns.append(f"{th_id}: umiejętność {s} nie ma kart")
 
 print(f"Kart: {total}")
+if questions:
+    share = ok_longest / questions
+    print(f"Poprawna jest najdłuższa w {ok_longest}/{questions} pytań ({share:.0%}, limit {OK_LONGEST_SHARE:.0%})")
+    if share > OK_LONGEST_SHARE:
+        errors.append(f"poprawna odpowiedź za często najdłuższa: {share:.0%}")
+    short = ok_shortest / questions
+    print(f"Poprawna jest najkrótsza w {ok_shortest}/{questions} pytań ({short:.0%}, limit {OK_SHORTEST_SHARE:.0%})")
+    if short > OK_SHORTEST_SHARE:
+        errors.append(f"poprawna odpowiedź za często najkrótsza: {short:.0%}")
 for w in warns:
     print("UWAGA:", w)
 for e in errors:
